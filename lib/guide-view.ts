@@ -59,7 +59,12 @@ export function provenanceText(guide: Guide): string {
 
 /** A time range short enough for a card: "About 1–2 hours (Testing status: …)" becomes "1–2 hours". */
 export function shortTimeRange(range: string): string {
-  return range.replace(/\s*\([^)]*\)\s*$/, "").replace(/^about\s+/i, "").trim();
+  return dashRange(range.replace(/\s*\([^)]*\)\s*$/, "").replace(/^about\s+/i, "").trim());
+}
+
+/** Number ranges with an en dash, so "1-2 hours" and "2–4 hours" look the same. */
+export function dashRange(text: string): string {
+  return text.replace(/(\d)\s*-\s*(\d)/g, "$1–$2");
 }
 
 /** The explanatory bracket at the end of a time range, if any: "About 1–2 hours (Testing status)" gives "Testing status". */

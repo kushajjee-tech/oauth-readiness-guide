@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { ERROR_INFO, type ErrorCode } from "@/lib/api-errors";
 import { requestGuide } from "@/lib/generate-client";
 import type { LibraryMeta } from "@/lib/library";
+import { displayAppName } from "@/lib/utils";
 import { ErrorState } from "./ErrorState";
 import { GenerationProgress } from "./ProgressSteps";
 
@@ -41,7 +42,7 @@ export function GeneratingView({ meta }: { meta: LibraryMeta }) {
   const elapsed = useElapsed(meta.startedAt);
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 py-6 sm:py-10">
-      <h1 className="text-3xl font-semibold tracking-tight">{meta.name}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">{displayAppName(meta.name)}</h1>
       <GenerationProgress name={meta.name} elapsedSeconds={elapsed} />
       <p className="text-sm text-muted">
         You can close this tab. The guide will be at <span className="font-mono text-foreground">/guides/{meta.slug}</span>,
@@ -79,7 +80,7 @@ export function FailedView({ meta }: { meta: LibraryMeta }) {
   const info = ERROR_INFO[code];
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 py-6 sm:py-10">
-      <h1 className="text-3xl font-semibold tracking-tight">{meta.name}</h1>
+      <h1 className="text-3xl font-semibold tracking-tight">{displayAppName(meta.name)}</h1>
       {busy ? (
         <p role="status" className="text-sm text-muted">Starting again…</p>
       ) : (

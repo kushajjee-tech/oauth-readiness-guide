@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { displayAppName } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { GuideView } from "@/components/GuideView";
@@ -19,7 +20,7 @@ export async function generateMetadata({ params }: PageProps<"/generated/[id]">)
   const guide = await load(id);
   if (!guide) return {};
   return {
-    title: `${guide.app.name} OAuth readiness (generated)`,
+    title: `${displayAppName(guide.app.name)} OAuth readiness (generated)`,
     description: guide.app.description,
     // Shared by link only; not something for search engines to index.
     robots: { index: false, follow: false },

@@ -2,6 +2,7 @@ import { countClaims, type Guide } from "@/lib/guide-schema";
 import {
   OWNER_LABEL,
   couldBlock,
+  dashRange,
   officialSourceCount,
   shortTimeRange,
   splitLead,
@@ -59,7 +60,7 @@ function TimeFact({
   return (
     <Fact label={label} help={help}>
       {threshold && <p className="text-xs leading-snug text-muted">First: {threshold}</p>}
-      <p className="text-sm font-medium leading-snug sm:text-[15px]">{note ? shortTimeRange(range) : range}</p>
+      <p className="text-sm font-medium leading-snug sm:text-[15px]">{note ? shortTimeRange(range) : dashRange(range)}</p>
       {note && <p className="text-xs leading-snug text-muted">{note}</p>}
       <ConfidenceMark confidence={claim.confidence} />
     </Fact>
@@ -148,7 +149,7 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
         Readiness summary
       </h2>
 
-      <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
+      <dl data-tour="verdict" className="grid grid-cols-2 gap-px bg-line sm:grid-cols-4">
         <Fact label="Difficulty">
           <span className="flex flex-wrap items-center gap-1.5">
             <Badge tone={difficultyTone(readiness.difficulty)} className="px-2.5 text-sm">

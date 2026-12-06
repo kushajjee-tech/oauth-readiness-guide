@@ -10,11 +10,12 @@ import {
   officialSourceCount,
   otherNotes,
   DEFAULT_HOW_TO_CHECK,
+  dashRange,
   splitLead,
   unknownsWithPlace,
 } from "@/lib/guide-view";
 import { TRUST_LABEL, type LibraryMeta, type Trust } from "@/lib/library";
-import { formatDateShort, hostLabel, splitOptionalTitle } from "@/lib/utils";
+import { displayAppName, formatDateShort, hostLabel, splitOptionalTitle } from "@/lib/utils";
 import { AnchorOpener } from "./AnchorOpener";
 import { APPROVAL_SHORT, Badge, approvalTone, difficultyTone } from "./Badge";
 import { AgentRunRecord, ClaimItem, SourceChips, UnknownCallout } from "./ClaimItem";
@@ -23,6 +24,7 @@ import { StepDetails } from "./StepDetails";
 import { ConfidenceLegend, ConfidenceMark } from "./ConfidenceBadge";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { Disclosure } from "./Disclosure";
+import { GuideTour, TourReplayButton } from "./GuideTour";
 import { AlertIcon, ArrowLeftIcon, ExternalIcon } from "./icons";
 import { MockBanner } from "./MockBanner";
 import { Monogram } from "./Monogram";
@@ -196,7 +198,7 @@ function StepList({ steps, sources }: { steps: Step[]; sources: Guide["sources"]
       {steps.map((step) => {
         const { optional, title } = splitOptionalTitle(step.title);
         return (
-          <li key={step.order} id={`step-${step.order}`} className={`flex scroll-mt-24 gap-3 ${optional ? "text-muted" : ""}`}>
+          <li key={step.order} id={`step-${step.order}`} data-tour="step" className={`flex scroll-mt-24 gap-3 ${optional ? "text-muted" : ""}`}>
             <span
               className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-sm font-semibold ${
                 optional
@@ -282,6 +284,7 @@ export function GuideView({
   regenerate?: { meta: Pick<LibraryMeta, "name" | "website">; running: boolean };
 }) {
   const { app, meta, sources } = guide;
+  const appName = displayAppName(app.name);
   const dateLine = meta.lastReviewedAt
     ? `Reviewed ${formatDateShort(meta.lastReviewedAt)}`
     : meta.generatedAt
@@ -307,6 +310,7 @@ export function GuideView({
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 [overflow-wrap:anywhere]">
       <AnchorOpener />
+      <GuideTour />
       <header className="flex flex-col gap-3">
         <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">
           <ArrowLeftIcon /> All guides
@@ -314,10 +318,12 @@ export function GuideView({
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-3">
-            <Monogram name={app.name} />
-            <h1 className="min-w-0 text-[28px] font-semibold leading-tight tracking-tight">{app.name}</h1>
+            <Monogram name={appName} />
+            <h1 className="min-w-0 text-[28px] font-semibold leading-tight tracking-tight">{appName}</h1>
           </div>
-          <CopyLinkButton />
+          <div data-tour="share">
+            <CopyLinkButton />
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
@@ -342,7 +348,7 @@ export function GuideView({
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 underline-offset-2 hover:text-foreground hover:underline"
-                aria-label={`${app.name} website, ${hostLabel(app.website)}. Opens in a new tab.`}
+                aria-label={`${appName} website, ${hostLabel(app.website)}. Opens in a new tab.`}
               >
                 {hostLabel(app.website)} <ExternalIcon />
               </a>
@@ -355,6 +361,8 @@ export function GuideView({
               <span>OAuth supported</span>
             </>
           )}
+          <span aria-hidden="true">·</span>
+          <TourReplayButton />
         </div>
 
         {guide.oauthSupport !== "supported" && (
@@ -364,7 +372,7 @@ export function GuideView({
           >
             <AlertIcon className="mt-0.5 shrink-0" />
             <p>
-              {app.name} OAuth support is not established in the documentation reviewed. The steps below may not apply.
+              {appName} OAuth support is not established in the documentation reviewed. The steps below may not apply.
             </p>
           </div>
         )}
@@ -503,7 +511,7 @@ export function GuideView({
                 ).map(([label, estimate]) => (
                   <div key={label} className="flex flex-col gap-2">
                     <h3 className="text-sm font-semibold">{label}</h3>
-                    <p className="text-[15px] font-medium leading-snug">{estimate.range}</p>
+                    <p className="text-[15px] font-medium leading-snug">{dashRange(estimate.range)}</p>
                     <ClaimItem claim={estimate.claim} sources={guide.sources} whole />
                   </div>
                 ))}

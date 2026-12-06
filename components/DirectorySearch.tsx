@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import type { ErrorCode } from "@/lib/api-errors";
 import { requestGuide } from "@/lib/generate-client";
 import { closeMatch, normalizeName, parseAppInput, searchApps } from "@/lib/utils";
+import { HomeHint } from "./HomeHint";
 import { AppCard, type DirectoryApp } from "./AppCard";
 import { ErrorState } from "./ErrorState";
 import { ArrowRightIcon, SearchIcon } from "./icons";
@@ -103,6 +104,7 @@ export function DirectorySearch({
               : `No guide matches “${term}” yet`
             : `${apps.length} guides: ${curatedCount} curated from official docs, ${apps.length - curatedCount} generated. Typing the official website gives a generated guide better sources.`}
         </p>
+        {!term && <HomeHint />}
       </form>
 
       {results.length > 0 && (

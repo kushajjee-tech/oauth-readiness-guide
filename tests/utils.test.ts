@@ -7,6 +7,7 @@ import {
   hostLabel,
   normalizeName,
   searchApps,
+  displayAppName,
 } from "@/lib/utils";
 
 /** The real directory data, shaped as the directory page passes it to the search. */
@@ -176,4 +177,16 @@ describe("splitFirstSentence", () => {
       expect(rest ? `${first} ${rest}` : first).toBe(text);
     }
   });
+});
+
+describe("displayAppName", () => {
+  it.each([
+    ["calendly", "Calendly"],
+    ["calendly.com", "Calendly"],
+    ["https://www.airtable.com/", "Airtable"],
+    ["HubSpot", "HubSpot"],
+    ["monday.com", "Monday"],
+    ["iPhone", "iPhone"],
+    ["  slack ", "Slack"],
+  ])("%s → %s", (input, expected) => expect(displayAppName(input)).toBe(expected));
 });

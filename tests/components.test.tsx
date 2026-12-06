@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AppCard, type DirectoryApp } from "@/components/AppCard";
 import { ClaimItem } from "@/components/ClaimItem";
 import { ConfidenceBadge, ConfidenceLegend, ConfidenceMark } from "@/components/ConfidenceBadge";
+import { HomeHint } from "@/components/HomeHint";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { DirectorySearch } from "@/components/DirectorySearch";
 import { GuideView } from "@/components/GuideView";
@@ -649,6 +650,24 @@ describe("trust banner, watch out, open questions, banners", () => {
     const panel = summary.slice(summary.indexOf('aria-labelledby="summary-title"'), summary.indexOf('<section id="prerequisites"'));
     expect(panel).toContain("Not documented");
     expect(collapse(panel)).not.toMatch(/Waiting on the provider\s*Not documented\s*Unknown/);
+  });
+});
+
+describe("first-time tour and home tip", () => {
+  const html = renderToStaticMarkup(<GuideView guide={entries[0].guide} />);
+
+  it("marks every tour target on a guide and offers the replay link", () => {
+    for (const target of ['data-tour="verdict"', 'id="paths"', 'data-tour="step"', 'data-tour="share"']) expect(html).toContain(target);
+    expect(html).toContain("How to read this guide");
+  });
+
+  it("renders no tour and no tip on the server, so nothing flashes before the browser knows what was seen", () => {
+    expect(html).not.toContain('role="dialog"');
+    expect(renderToStaticMarkup(<HomeHint />)).toBe("");
+  });
+
+  it("shows lowercase generated names capitalised on cards and guides", () => {
+    expect(renderToStaticMarkup(<AppCard app={{ ...generatedCard, name: "calendly" }} />)).toContain(">Calendly<");
   });
 });
 

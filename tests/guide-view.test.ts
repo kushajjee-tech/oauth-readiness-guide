@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listCuratedGuides } from "@/lib/curated";
 import { guideSchema, type Claim, type Guide, type PhasedClaim } from "@/lib/guide-schema";
-import { isResearchGap, provenanceText, shortTimeRange, splitBlockers, splitLead, whoDoesWhat, LEAD_MAX_CHARS } from "@/lib/guide-view";
+import { dashRange, isResearchGap, provenanceText, shortTimeRange, splitBlockers, splitLead, whoDoesWhat, LEAD_MAX_CHARS } from "@/lib/guide-view";
 
 const claim = (over: Partial<PhasedClaim> = {}): PhasedClaim => ({ text: "A thing.", confidence: "verified", sourceIds: ["S1"], ...over });
 
@@ -85,7 +85,12 @@ describe("shortTimeRange", () => {
   it("drops a trailing explanatory bracket and a leading 'About', and keeps the range", () => {
     expect(shortTimeRange("About 1–2 hours (Testing status: project, consent screen)")).toBe("1–2 hours");
     expect(shortTimeRange("About 30–60 minutes")).toBe("30–60 minutes");
-    expect(shortTimeRange("1-2 hours")).toBe("1-2 hours");
+    expect(shortTimeRange("1-2 hours")).toBe("1–2 hours"); // one dash style everywhere
+  });
+
+  it("dashRange only joins numbers, never words", () => {
+    expect(dashRange("1 - 2 weeks, then 6-10 weeks")).toBe("1–2 weeks, then 6–10 weeks");
+    expect(dashRange("Up to 10 business days; built-in review")).toBe("Up to 10 business days; built-in review");
   });
 });
 

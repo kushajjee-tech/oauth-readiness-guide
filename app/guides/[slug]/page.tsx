@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { displayAppName } from "@/lib/utils";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { GuideView } from "@/components/GuideView";
@@ -20,13 +21,13 @@ export async function generateMetadata({ params }: PageProps<"/guides/[slug]">):
   const { slug } = await params;
   const entry = getCuratedGuide(slug);
   if (entry) {
-    return { title: `${entry.guide.app.name} OAuth readiness`, description: entry.guide.app.description };
+    return { title: `${displayAppName(entry.guide.app.name)} OAuth readiness`, description: entry.guide.app.description };
   }
   const library = await loadLibrary(slug);
   if (!library) return {};
-  if (library.status !== "ready") return { title: `${library.meta.name} OAuth readiness`, robots: { index: false } };
+  if (library.status !== "ready") return { title: `${displayAppName(library.meta.name)} OAuth readiness`, robots: { index: false } };
   return {
-    title: `${library.guide.app.name} OAuth readiness (generated)`,
+    title: `${displayAppName(library.guide.app.name)} OAuth readiness (generated)`,
     description: library.guide.app.description,
     // Unlisted guides are reachable by link only; keep them out of search engines too.
     ...(library.meta.listed ? {} : { robots: { index: false, follow: false } }),

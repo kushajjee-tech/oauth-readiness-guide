@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { APPROVAL_LABEL, Badge, approvalTone, difficultyTone } from "./Badge";
 import { Monogram } from "./Monogram";
+import { displayAppName } from "@/lib/utils";
 import type { Guide } from "@/lib/guide-schema";
 import { TRUST_LABEL } from "@/lib/library";
 
@@ -27,11 +28,11 @@ export function AppCard({ app }: { app: DirectoryApp }) {
   return (
     <li className="group relative flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 shadow-sm transition-colors hover:border-accent-line hover:bg-accent-soft/40">
       <div className="flex items-center gap-3">
-        <Monogram name={app.name} />
+        <Monogram name={displayAppName(app.name)} />
         <div className="min-w-0">
           <h2 className="text-lg font-semibold leading-tight">
             <Link href={`/guides/${app.slug}`} className="after:absolute after:inset-0 after:rounded-xl focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-accent">
-              {app.name}
+              {displayAppName(app.name)}
             </Link>
           </h2>
           <p className="mt-1">

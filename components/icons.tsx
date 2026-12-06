@@ -80,3 +80,8 @@ export const AlertIcon = (p: P) => (
     <path d="M8 6.8v2.6M8 11.4v.1" />
   </Icon>
 );
+export const CloseIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M4 4l8 8M12 4l-8 8" />
+  </Icon>
+);

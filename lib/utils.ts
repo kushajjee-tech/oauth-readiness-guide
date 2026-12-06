@@ -29,6 +29,21 @@ export function extractHostname(input: string): string | null {
   }
 }
 
+/**
+ * An app name for headings and cards. Names that are all lowercase (a typed website such as
+ * "calendly.com", or a model's "calendly") become "Calendly"; a name with any capital letter is
+ * kept exactly, since brands choose their own spelling.
+ */
+export function displayAppName(name: string): string {
+  const value = name.trim();
+  if (!value || value !== value.toLowerCase()) return value;
+  const host = /^[a-z0-9.-]+\.[a-z]{2,}$/.test(value.replace(/^https?:\/\//, "").replace(/\/.*$/, ""))
+    ? extractHostname(value)
+    : null;
+  const base = host ? host.split(".")[0] : value;
+  return base.charAt(0).toUpperCase() + base.slice(1);
+}
+
 /** What the directory needs to know about an app to search it. */
 export type SearchableApp = {
   slug: string;
