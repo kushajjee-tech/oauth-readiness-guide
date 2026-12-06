@@ -1,51 +1,49 @@
 # OAuth Readiness Guide
 
-Search for an app and, in under a minute, see whether its OAuth integration is feasible, how hard it is, how much hands-on work it takes, how long you may wait on the provider, whether the provider must approve your app, what could block your launch, and exactly what to do next. Every claim is labelled **Verified**, **Inferred** or **Unknown**.
+Pick an app and, in under a minute, see how hard its OAuth integration is, how much hands-on work it takes, how long you may wait on the provider, whether the provider must approve your app, what could block your launch, and what to do next.
 
-**What a guide shows** (`docs/FINAL_LEAN_UX_REQUIREMENTS.md`):
+- **Live app:** LIVE_URL
+- **Repository:** REPO_URL
 
-1. **Readiness panel:** difficulty, your hands-on time (defined: zero to a first API call with a user-authorized token in a test account), waiting on the provider with the threshold that starts the wait, provider approval, a **Choose your path** table (who installs, setting, review, steps; one recommended start), **Do this next**, and up to three blockers.
-2. **Before you start:** accounts, roles and a place to run the OAuth backend.
-3. **Action plan:** numbered steps with copyable commands, a "Done when" check on each, and path tags; public-launch steps in a collapsed group.
-4. **For AI agents:** up to three notes on token reach, scopes and limits.
-5. **Launch risks** (collapsed): every risk tagged with when it applies and how severe it is.
-6. **Reference** (collapsed): approval by path, scopes with their review impact, why this difficulty and time, other notes.
-7. **How we know:** every unconfirmed point with how to check it, claim counts, what was tested (nothing), sources.
+## What it does
 
-Unknowns appear where they matter (in the step or prerequisite) with a "How to check" line, never as launch risks.
+- **Three curated guides** (Slack, Google Drive, HubSpot), written from official documentation and stored as JSON.
+- **Generated guides for any other app.** Type a name or, better, its website. The server runs one Tavily search and one OpenAI call, checks every claim, and saves the guide at one permanent URL per app (`/guides/<slug>`). The URL works as soon as generation starts and shows progress. Asking again for the same app opens the saved guide at no cost, and **Regenerate** writes a new version.
+- **Evidence labels on every claim:**
+  - **Tested**: an agent ran it and recorded the command and the provider's answer, which are shown under the claim.
+  - **Documented**: an official page states it, and the page is linked.
+  - **Inferred**: a reasonable reading of the sources, but not stated.
+  - **Unknown**: not established; the claim says how to check.
+- **Who does each step**: Agent, You or Provider, with the reason an agent can't do it. The summary says where an agent can take over.
+- **Trust badges**: Curated, Generated, or "Unlisted · low confidence". A generated guide is listed only when it has an official source and Documented answers on difficulty, approval and requirements. Otherwise it is reachable only by its link and marked noindex.
+- **No sign-in.** Every guide is public; Copy link shares it.
 
-- **Curated guides** for Slack, Google Drive and HubSpot, written from official documentation and stored as static JSON.
-- **Generated guides** for any other app or website: one Tavily search and one OpenAI call, checked by the server, and kept in a library at one permanent URL per app (`/guides/<slug>`, slug from the official domain, e.g. `pendo.io` → `pendo`). The URL works as soon as generation starts and shows progress until the guide is ready. A second request for the same app opens the saved guide at no cost; **Regenerate** writes a new version (it counts toward the hourly limit). Every version stays at `/generated/<id>`.
-- **One library, labelled by trust.** Curated and generated guides share one list and one box: typing filters the list, and the last result is always "Generate a guide for …". Badges say how far to trust each guide: **Curated** (hand-written from official docs), **Generated**, or **Unlisted · low confidence**. A generated guide is listed only if it has an official source and Verified answers on difficulty, approval and requirements (time estimates may be Inferred, since providers rarely document them); otherwise it stays reachable by its link. Sample (mock) guides are never listed.
-- **No sign-in.** Guides are public; Copy link shares one.
+## Stack and architecture
 
-> **Status:** MVP built and verified locally. It has **not been deployed yet**; see `docs/VALIDATION.md` for what was and was not tested.
-
-## How it works
+Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Zod, Supabase (PostgreSQL), OpenAI SDK, Tavily over `fetch`, Vitest. Hosted on Vercel.
 
 ```
-Browser ── POST /api/generate ──► validate ─► curated app? ─► rate limit (PostgreSQL) ─► Tavily search
-                                                                                           │
-   /guides/<slug> ◄─── Supabase ◄── save ◄── verify claims ◄── OpenAI structured output ◄─┘
-   (row created first, so the URL shows progress; research runs after the response)
+Browser ── POST /api/generate ─► validate ─► curated? ─► rate limit (PostgreSQL) ─► Tavily search
+                                                                                     │
+  /guides/<slug> ◄── Supabase ◄── save ◄── verify claims ◄── OpenAI structured output ◄┘
+  (the row is created first, so the URL shows progress; research runs after the response)
 ```
 
-- **Stack:** Next.js 16 (App Router), React 19, TypeScript, Tailwind 4, Zod, Supabase (PostgreSQL), OpenAI SDK, Tavily over `fetch`, Vitest.
-- **One API route** (`app/api/generate`). Pages read curated JSON or one database row directly.
-- **The model is never trusted.** It cites sources by short ids (`S1`–`S5`); the server maps them to the URLs Tavily actually returned and drops unknown ids. A claim stays **Verified** only if it cites a retrieved source on an official domain, which the server works out from the user's website, the curated list, or an exact name-to-domain match. Everything else is downgraded to **Inferred**. Sources that never mention the app are discarded, and with no usable source the OpenAI call is skipped and nothing is saved.
-- **Secrets stay on the server.** No `NEXT_PUBLIC_` variables; every module that touches a key imports `server-only`.
+## Key decisions
 
-### Cost and abuse controls
-
-| Control | Value |
-|---|---|
-| Paid calls per generation | 1 Tavily Advanced search (2 credits), ≤5 sources, excerpts only + 1 OpenAI call, no automatic retries |
-| Limits, enforced atomically in PostgreSQL | 5 attempts per IP per hour, 50 attempts per UTC day overall; failed attempts and retries count |
-| Order of checks | input validation → curated match → rate limit → research. Nothing paid runs before the limit accepts the request |
-| Input and output caps | 100-character input, 2 KB request body, 2,400 characters per source, 6,000 output tokens |
-| Observed cost | about $0.008 of OpenAI per guide on `gpt-5.4-mini` (6 live guides) |
-
-Recommended: set a monthly spend limit on your OpenAI project.
+- **Don't trust the model.**
+  - The model cites sources by short ids. The server maps those ids to the URLs Tavily actually returned and drops any it doesn't recognise.
+  - A claim stays Documented only if it cites a retrieved page on an official domain. Otherwise it is downgraded to Inferred.
+  - Pages that never mention the app are discarded. With no usable page, the OpenAI call is skipped and nothing is saved.
+  - The model can't mark anything Tested.
+- **One search and one model call per guide.** This keeps cost (2 Tavily credits plus about 1–2 cents of OpenAI usage per guide, estimated from token counts) and latency (about 20–25 s) low. The cost is depth: some documented facts are missed and shown as Unknown.
+- **Curated guides for the three reference apps.** They are hand-checked, so they set the quality bar for generated guides.
+- **Cost and abuse controls.**
+  - Limits: 10 generations per IP per hour and 50 per day overall, enforced atomically in PostgreSQL. Failed attempts count.
+  - Order of checks: validation, curated match, rate limit, research. Nothing paid runs before the limit accepts the request.
+  - Size limits: 100-character input, 2 KB request body, ≤5 sources with excerpts only, no automatic retries.
+- **Secrets stay on the server.** There are no `NEXT_PUBLIC_` variables, and every module that reads a key imports `server-only`.
+- **Storage is one table.** A generated guide is one JSON document in the `guides` table, with a small library record (slug, status) inside it.
 
 ## Local setup
 
@@ -53,106 +51,56 @@ Requires Node.js 22+ and npm.
 
 ```bash
 npm install
-cp .env.example .env.local
-npm run dev        # http://localhost:3000
+cp .env.example .env.local   # fill in values
+npm run dev                  # http://localhost:3000
 ```
 
-The directory and the three curated guides need no environment variables. Generating guides needs Supabase, plus either mock mode or the two API keys.
+The home page and curated guides need no variables. Generating guides needs Supabase, plus either mock mode or both API keys. For Supabase, create a project and run `supabase/schema.sql` once in its SQL editor.
 
 ### Environment variables
 
-Set these in `.env.local` (git-ignored) or in Vercel. Names only; never commit values.
+Set these in `.env.local` (git-ignored) or in the Vercel project. `.env.example` lists the names only.
 
-| Variable | Needed for | Purpose |
-|---|---|---|
-| `SUPABASE_URL` | generation, generated guides | Project base URL, e.g. `https://<ref>.supabase.co`, **without** `/rest/v1` |
-| `SUPABASE_SECRET_KEY` | generation, generated guides | Server-side secret key (`sb_secret_…`). Never the publishable key |
-| `IP_HASH_SALT` | generation | Random salt for hashing IPs (`openssl rand -hex 32`, at least 16 characters) |
-| `TAVILY_API_KEY` | live generation | Web research |
-| `OPENAI_API_KEY` | live generation | Guide writing |
-| `OPENAI_MODEL` | optional | Model id; default `gpt-5.4-mini` |
-| `MOCK_GENERATION` | development only | `true` swaps Tavily and OpenAI for sample data; ignored outside `npm run dev` |
-| `DISABLE_RATE_LIMIT` | development only | `true` skips the rate limit for local testing; ignored outside `npm run dev`. In live mode each generation still costs real credits |
+| Variable | Purpose |
+|---|---|
+| `SUPABASE_URL` | Project URL, `https://<ref>.supabase.co` |
+| `SUPABASE_SECRET_KEY` | Server-side secret key (`sb_secret_…`), never the publishable key |
+| `IP_HASH_SALT` | Random salt for hashing client IPs (`openssl rand -hex 32`) |
+| `TAVILY_API_KEY` | Web research (live generation) |
+| `OPENAI_API_KEY` | Guide writing (live generation) |
+| `OPENAI_MODEL` | Optional; default `gpt-5.4-mini` |
+| `MOCK_GENERATION` | Development only: `true` replaces Tavily and OpenAI with a labelled sample guide. Ignored in production |
+| `DISABLE_RATE_LIMIT` | Development only: `true` skips the rate limit. Ignored in production |
 
-### Supabase setup
-
-1. Create a Supabase project.
-2. Open the SQL editor and run `supabase/schema.sql` once. It creates the `guides` and `generation_attempts` tables, turns row-level security on with no policies, revokes access from `anon` and `authenticated`, grants `service_role` access, and creates the rate-limit function `try_record_generation_attempt` (callable only by `service_role`).
-3. Copy the project URL and a secret key into `.env.local`.
-4. Optional: follow `docs/SUPABASE_VERIFICATION.md` to check permissions and the rate limit on your project.
-
-### Mock mode and live mode
-
-| | Mock mode | Live mode |
-|---|---|---|
-| Set | `MOCK_GENERATION=true`, `npm run dev` | `MOCK_GENERATION=false`, both API keys |
-| Tavily / OpenAI | not called; labelled sample guide | called, one each per generation |
-| Validation, rate limit, verification, Supabase | real | real |
-| Works in production | **no**, ignored with a warning | yes |
-| Failure demos | inputs `mock-empty`, `mock-fail` | n/a |
-
-Without both keys (and outside mock mode) the API answers `not_configured` and spends nothing.
-
-## Commands
+### Commands
 
 | Command | What it does |
 |---|---|
 | `npm run dev` | Development server |
-| `npm run build` / `npm start` | Production build / run it |
-| `npm test` | Unit and integration tests (Vitest). All paid APIs and the database are stubbed |
-| `npm run lint` | ESLint |
-| `npm run typecheck` | Generate route types, then `tsc --noEmit` (works on a fresh clone) |
+| `npm run build`, `npm start` | Production build, then run it |
+| `npm test` | Vitest suite; paid APIs and the database are stubbed |
+| `npm run lint`, `npm run typecheck` | ESLint, TypeScript |
 
-## Deploying to Vercel
+### Deploying
 
-Not yet done. Checklist for the first deployment:
+1. Import the repository into Vercel; it uses the Next.js preset.
+2. Add the variables above for Production, leaving out the two development-only ones.
+3. Keep "Automatically expose System Environment Variables" on. The rate limiter needs `VERCEL=1` to trust `x-forwarded-for`.
 
-**Supabase (production)**
-- Use a dedicated project if you can. If you reuse the development project, remove its test rows first (see below).
-- Run `supabase/schema.sql` in it. Do not skip the grants at the end.
+The generate route sets `maxDuration = 90`.
 
-**Vercel project**
-1. Import the repository. Framework preset: Next.js. Node 22 or newer.
-2. Add the environment variables above for **Production** (not `MOCK_GENERATION` or `DISABLE_RATE_LIMIT`). Use a fresh `IP_HASH_SALT`.
-3. Settings → Environment Variables → keep **Automatically expose System Environment Variables** ticked. The rate limiter needs `VERCEL=1` to trust `x-forwarded-for`; without it every visitor shares one bucket of 5 generations per hour.
-4. Confirm **Fluid compute** is enabled (the route sets `maxDuration = 90`). Vercel Hobby is for non-commercial use.
-5. Deploy directly on Vercel with no CDN or proxy in front of it.
+## Validation
 
-**After deploying**
-- Open the home page and the three curated guides.
-- Run one generation with a website (e.g. `notion.so`). In the function logs expect one `Tavily search done` line and one `OpenAI call done` line with token usage, and a duration under 90 s.
-- Open the guide's URL in a private window.
-- A sixth generation within an hour from one network should be refused with a rate-limit message.
+[`docs/VALIDATION_NOTES.md`](docs/VALIDATION_NOTES.md) lists what was checked against official documentation, what an agent actually ran, what was corrected, and what remains uncertain.
 
-**Clearing test data** (only if you reused a project; check what is there first)
+## Limitations
 
-```sql
-select count(*) from public.guides;
-select count(*) from public.generation_attempts;
--- if they are only test rows:
--- delete from public.guides;
--- delete from public.generation_attempts;
-```
-
-### Rate limiting and the client IP
-
-The IP comes only from a header the host sets itself. On Vercel it is the first value of `x-forwarded-for` (Vercel overwrites client-sent values). Anywhere else the header is ignored and everyone shares one bucket, because a client could otherwise dodge the limit with fake headers. In `next dev` all requests share a `local` bucket. IPs are salted and hashed before storage; the raw IP is never stored or logged.
-
-## Known limitations
-
-- **One search per guide.** Approval or verification pages can be missed, especially for a name without a website. Gaps show as Unknown; adding the website restricts research to that domain and usually gives more Verified claims.
-- **Name-only input** often retrieves third-party pages. Those guides are honest but mostly Inferred.
-- **Official domains** are inferred without the Public Suffix List (base domain = last two labels, three under common country codes), so unusual domains may be treated conservatively.
-- **Relevance check** is a name match: a page that merely mentions the app passes.
-- **Documentation only.** Nothing is tested in a provider's portal; guides can be out of date.
-- **Per-IP limits** do not stop distributed abuse; the 50/day global cap and your OpenAI spend limit do. Tavily's free tier (1,000 credits) lasts about 500 generations.
-- **Supabase Free projects pause** after about a week of inactivity, which breaks generated-guide URLs until resumed.
-- **Mixed evidence levels.** Curated guides were written from official pages; only the Google Drive guide has been checked line by line (see `docs/VALIDATION.md`).
-- No content-security-policy header is set (it would need per-request nonces); other standard security headers are.
-
-## Documentation
-
-- `docs/prd.md`: product requirements · `docs/MVP_SCOPE.md`: approved scope and Definition of Done
-- `docs/TECHNICAL_DESIGN.md`: architecture and decisions · `docs/IMPLEMENTATION_PLAN.md`: tasks
-- `docs/VALIDATION.md`: what was tested, evidence, costs and limitations
-- `docs/SUPABASE_VERIFICATION.md`: database verification checklist
+- **Documentation, not portal testing.** Tested claims cover only what an agent could check from outside, such as calling token endpoints with made-up credentials. Nobody created an app in a provider's portal or went through a review.
+- **One search per guide.** Generated guides can mark a documented fact Unknown when the right page wasn't retrieved. Calendly's token endpoint and token lifetime are an example.
+- **Name-only input** often retrieves third-party pages, so those guides are mostly Inferred. Entering the website narrows research to the official domain.
+- **"Official" means the provider's domain.** It includes community forums on that domain, and it is worked out without the Public Suffix List.
+- **The relevance check is a name match**, so a page that only mentions the app passes.
+- **Per-IP limits don't stop distributed abuse.** The daily cap and a spend limit on the OpenAI project do.
+- **Free-tier services.** Supabase Free pauses inactive projects, which breaks generated-guide URLs until resumed. Tavily's free credits are finite.
+- **Guides go out of date.** Curated guides show their review date; generated guides show their generation date.
+- **No content-security-policy header**; other standard security headers are set.
