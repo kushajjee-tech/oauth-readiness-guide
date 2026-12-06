@@ -2,8 +2,8 @@
 
 Pick an app and, in under a minute, see how hard its OAuth integration is, how much hands-on work it takes, how long you may wait on the provider, whether the provider must approve your app, what could block your launch, and what to do next.
 
-- **Live app:** LIVE_URL
-- **Repository:** REPO_URL
+- **Live app:** https://oauth-readiness-guide-sigma.vercel.app
+- **Repository:** https://github.com/kushajjee-tech/oauth-readiness-guide
 
 ## What it does
 
