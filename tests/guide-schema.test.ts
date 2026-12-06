@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { zodTextFormat } from "openai/helpers/zod";
+import { llmOutput } from "./helpers/builders";
 import {
+  APP_CATEGORIES,
   TESTING_STATEMENT,
   allClaims,
   countClaims,
@@ -336,7 +338,7 @@ describe("guideSchema: time estimates, counts and metadata", () => {
 describe("llmGuideOutputSchema", () => {
   const claim = { text: "A claim.", confidence: "inferred", sourceIds: ["S1"], howToCheck: "" };
   const validOutput = {
-    app: { name: "Example", description: "An example app." },
+    app: { name: "Example", description: "An example app.", category: "Other" },
     oauthSupport: "supported",
     paths: [],
     pathNote: null,
@@ -507,5 +509,34 @@ describe("Tested claims and step owners", () => {
     expect(curatedGuideIssues(guide)).toContain("setupSteps.0: a step an agent cannot do needs ownerReason");
     guide.setupSteps[0].owner = "agent";
     expect(curatedGuideIssues(guide).filter((i) => i.startsWith("setupSteps.0:") && i.includes("owner"))).toEqual([]);
+  });
+});
+
+describe("app categories", () => {
+  it("the model must pick a category from the fixed list", () => {
+    const bad = structuredClone(llmOutput());
+    (bad.app as Record<string, unknown>).category = "Gizmos";
+    expect(llmGuideOutputSchema.safeParse(bad).success).toBe(false);
+    const missing = structuredClone(llmOutput());
+    delete (missing.app as Record<string, unknown>).category;
+    expect(llmGuideOutputSchema.safeParse(missing).success).toBe(false);
+  });
+
+  it("a stored guide may omit the category (saved before categories existed), but not invent one", () => {
+    expect(issues(build(() => {}))).toEqual([]);
+    expect(issues(build((g) => { (g.app as Record<string, unknown>).category = "Gizmos"; })).length).toBeGreaterThan(0);
+    expect(issues(build((g) => { g.app.category = "Communication"; }))).toEqual([]);
+  });
+
+  it("every curated guide needs a category", () => {
+    const guide = structuredClone(validGuide());
+    expect(curatedGuideIssues(guide)).toContain("app: missing category");
+    guide.app.category = "Communication";
+    expect(curatedGuideIssues(guide)).not.toContain("app: missing category");
+  });
+
+  it("the list ends with Other, the fallback", () => {
+    expect(APP_CATEGORIES.at(-1)).toBe("Other");
+    expect(new Set(APP_CATEGORIES).size).toBe(APP_CATEGORIES.length);
   });
 });

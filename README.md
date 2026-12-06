@@ -17,6 +17,7 @@ Pick an app and, in under a minute, see how hard its OAuth integration is, how m
 - **Who does each step**: Agent, You or Provider, with the reason an agent can't do it. The summary says where an agent can take over.
 - **Trust badges**: Curated, Generated, or "Unlisted · low confidence". A generated guide is listed only when it has an official source and Documented answers on difficulty, approval and requirements. Otherwise it is reachable only by its link and marked noindex.
 - **Generate from anywhere.** The header's "Generate a guide" button opens a small dialog with its own box on any page, validates the input, and opens the new guide's progress page.
+- **Browsing at scale.** Every guide has an AI-assigned category (one of 13, chosen during generation; older guides were categorised once with the same model). The home page lists guides A–Z by default, with category chips (with counts), Type, Difficulty and Approval filters, sort (A–Z, Z–A, recently added, easiest first, grouped by category), and "Show more" after 24. Filters live in the URL, so a filtered view can be shared.
 - **First-time tour.** The first guide a visitor opens starts a four-step tour of how to read it; "How to read this guide" replays it. The home page shows a dismissible tip for new visitors.
 - **No sign-in.** Every guide is public; Copy link shares it.
 

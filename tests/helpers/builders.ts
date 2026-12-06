@@ -22,7 +22,7 @@ type LooseOutput = { [K in keyof LlmGuideOutput]?: unknown };
 export function llmOutput(over: LooseOutput = {}): LlmGuideOutput {
   const c = claim();
   const base = {
-    app: { name: "HubSpot", description: "CRM platform." },
+    app: { name: "HubSpot", description: "CRM platform.", category: "CRM & Sales" },
     oauthSupport: "supported",
     paths: [],
     pathNote: null,

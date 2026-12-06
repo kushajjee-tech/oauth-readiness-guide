@@ -23,6 +23,7 @@
   "output": {
     "app": {
       "name": "{{name}}",
+      "category": "Other",
       "description": "Sample guide for {{name}}, produced in mock mode to exercise the generation journey without calling any paid API. Its content is placeholder text, not research."
     },
     "oauthSupport": "supported",

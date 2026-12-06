@@ -1,6 +1,7 @@
 import type { DirectoryApp } from "@/components/AppCard";
 import { DirectorySearch } from "@/components/DirectorySearch";
 import { listCuratedGuides } from "@/lib/curated";
+import { parseFilters } from "@/lib/directory";
 import { listLibrary, type LibraryCard } from "@/lib/guide-store";
 import { shortTimeRange } from "@/lib/guide-view";
 import { getDb } from "@/lib/services/supabase";
@@ -23,8 +24,9 @@ async function generatedApps(): Promise<LibraryCard[]> {
 }
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const { q, generate } = await searchParams;
+  const params = await searchParams;
   const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+  const { generate } = params;
 
   const curated: DirectoryApp[] = listCuratedGuides().map(({ slug, aliases, matchDomains, guide }) => ({
     slug,
@@ -37,6 +39,8 @@ export default async function Home({ searchParams }: PageProps<"/">) {
     setupTime: setupTime(guide.timeEstimate.activeSetup),
     dateLine: guide.meta.lastReviewedAt ? `Reviewed ${formatDate(guide.meta.lastReviewedAt)}` : "",
     trust: "curated",
+    category: guide.app.category ?? "Other",
+    sortDate: guide.meta.lastReviewedAt ?? null,
   }));
   // One guide per app: a generated copy of a curated app ("slack-generated") stays reachable by link only.
   const curatedSlugs = new Set(curated.flatMap((a) => [a.slug, `${a.slug}-generated`]));
@@ -53,9 +57,11 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       setupTime: setupTime(card.setup),
       dateLine: card.generatedAt ? `Generated ${formatDate(card.generatedAt)}` : "",
       trust: "generated",
+      // A guide saved before categories existed, or still generating, sits under "Other".
+      category: card.category ?? "Other",
+      sortDate: card.generatedAt,
       generating: card.status === "generating",
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    }));
 
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 sm:gap-10">
@@ -68,7 +74,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
 
       <DirectorySearch
         apps={[...curated, ...generated]}
-        initialQuery={first(q)?.slice(0, 200) ?? ""}
+        initialFilters={parseFilters((key) => first(params[key]))}
         autoFocus={first(generate) === "1"}
       />
     </div>

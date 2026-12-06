@@ -6,6 +6,7 @@ import { ConfidenceBadge, ConfidenceLegend, ConfidenceMark } from "@/components/
 import { HomeHint } from "@/components/HomeHint";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { NO_FILTERS } from "@/lib/directory";
 import { DirectorySearch } from "@/components/DirectorySearch";
 import { GuideView } from "@/components/GuideView";
 import { needsTrustBanner } from "@/components/TrustBanner";
@@ -134,6 +135,8 @@ const directoryApps: DirectoryApp[] = entries.map((e) => ({
   setupTime: shortTimeRange(e.guide.timeEstimate.activeSetup.range),
   dateLine: "Reviewed 5 December 2026",
   trust: "curated",
+  category: e.guide.app.category ?? "Other",
+  sortDate: e.guide.meta.lastReviewedAt,
 }));
 const generatedCard: DirectoryApp = {
   slug: "linear",
@@ -146,6 +149,8 @@ const generatedCard: DirectoryApp = {
   setupTime: "1–2 hours",
   dateLine: "Generated 5 December 2026",
   trust: "generated",
+  category: "Developer Tools",
+  sortDate: "2026-12-05",
 };
 
 describe("directory", () => {
@@ -179,15 +184,53 @@ describe("directory", () => {
   });
 
   it("DirectorySearch always ends a search with Generate a guide, except for an exact match", () => {
-    const pendo = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="Pendo" />));
+    const pendo = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialFilters={{ ...NO_FILTERS, q: "Pendo" }} />));
     expect(pendo).toContain("No guide matches “Pendo” yet");
     expect(pendo).toContain("Generate a guide for “Pendo”");
-    const partial = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="sl" />));
+    const partial = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialFilters={{ ...NO_FILTERS, q: "sl" }} />));
     expect(partial).toContain("Generate a guide for “sl”"); // the last result, after the matches
-    const exact = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="Slack" />));
+    const exact = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialFilters={{ ...NO_FILTERS, q: "Slack" }} />));
     expect(exact).not.toContain("Generate a guide for");
-    const bad = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="http://localhost" />));
+    const bad = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialFilters={{ ...NO_FILTERS, q: "http://localhost" }} />));
     expect(bad).not.toContain("Generate a guide for"); // invalid input explains itself instead
+  });
+
+  it("DirectorySearch offers category chips with counts, filters and a sort, alphabetical by default", () => {
+    const html = renderToStaticMarkup(<DirectorySearch apps={[...directoryApps, generatedCard]} />);
+    const text = collapse(html);
+    expect(text).toContain("All 4");
+    expect(text).toContain("Developer Tools 1");
+    for (const label of ["Type", "Difficulty", "Approval", "Sort by"]) expect(text).toContain(label);
+    expect(html).toContain('<option value="name" selected="">Name A–Z</option>');
+    expect(text).toContain("Group by category");
+    expect(text).not.toContain("Clear search and filters"); // nothing to clear yet
+    const order = [...html.matchAll(/href="\/guides\/([a-z-]+)"/g)].map((m) => m[1]);
+    expect(order).toEqual([...order].sort((a, b) => a.localeCompare(b)));
+  });
+
+  it("DirectorySearch applies filters from the address, groups by category and offers to clear them", () => {
+    const apps = [...directoryApps, generatedCard];
+    const filtered = renderToStaticMarkup(<DirectorySearch apps={apps} initialFilters={{ ...NO_FILTERS, category: "Developer Tools" }} />);
+    expect(filtered).toContain('href="/guides/linear"');
+    expect(filtered).not.toContain('href="/guides/slack"');
+    expect(collapse(filtered)).toContain("1 of 4 guides match your filters");
+    expect(collapse(filtered)).toContain("Clear search and filters");
+    const none = collapse(renderToStaticMarkup(<DirectorySearch apps={apps} initialFilters={{ ...NO_FILTERS, category: "Finance" }} />));
+    expect(none).toContain("No guides match these filters");
+    const grouped = renderToStaticMarkup(<DirectorySearch apps={apps} initialFilters={{ ...NO_FILTERS, sort: "category" }} />);
+    expect(grouped).toContain('aria-label="Developer Tools"');
+    expect(grouped).toContain('aria-label="Communication"');
+  });
+
+  it("DirectorySearch shows 24 guides and a Show more button for a large library", () => {
+    const many: DirectoryApp[] = Array.from({ length: 60 }, (_, i) => ({ ...generatedCard, slug: `app-${i}`, name: `App ${i}` }));
+    const html = renderToStaticMarkup(<DirectorySearch apps={many} />);
+    expect(html.match(/href="\/guides\/app-/g)).toHaveLength(24);
+    expect(collapse(html)).toContain("Show more (36 more)");
+  });
+
+  it("AppCard labels the category", () => {
+    expect(renderToStaticMarkup(<AppCard app={generatedCard} />)).toContain("Developer Tools");
   });
 });
 

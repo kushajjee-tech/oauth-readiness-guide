@@ -13,6 +13,9 @@
  */
 import { z } from "zod";
 
+import { APP_CATEGORIES, type AppCategory } from "./categories";
+export { APP_CATEGORIES, type AppCategory };
+
 /** Shown on every guide. */
 export const TESTING_STATEMENT =
   "Documentation only — not tested in provider portal.";
@@ -160,6 +163,8 @@ const guideShapeSchema = z.strictObject({
     name: nonEmpty,
     description: nonEmpty,
     website: z.url({ protocol: /^https?$/ }).nullable(),
+    // Optional so guides saved before categories existed still validate; they browse under "Other".
+    category: z.enum(APP_CATEGORIES).optional(),
     // Bare hostnames such as "api.slack.com". Set by the server, never by the LLM.
     officialDomains: z.array(
       z.string().regex(/^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/),
@@ -400,6 +405,7 @@ export const llmGuideOutputSchema = z.object({
   app: z.object({
     name: z.string(),
     description: z.string(),
+    category: z.enum(APP_CATEGORIES),
   }),
   oauthSupport: z.enum(OAUTH_SUPPORT_VALUES),
   readiness: z.object({
@@ -494,6 +500,7 @@ export type GenerateRequest = z.infer<typeof generateRequestSchema>;
  */
 export function curatedGuideIssues(guide: Guide): string[] {
   const issues: string[] = [];
+  if (!guide.app.category) issues.push("app: missing category");
   const paths = guide.paths ?? [];
   if (paths.length < 2 || paths.length > 3) issues.push("paths: need 2 or 3 install paths");
   if (paths.filter((p) => p.recommended).length !== 1) issues.push("paths: exactly one must be recommended");

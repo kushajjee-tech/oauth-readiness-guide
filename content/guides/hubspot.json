@@ -4,6 +4,7 @@
   "app": {
     "name": "HubSpot",
     "description": "CRM and marketing platform. Apps connect to HubSpot accounts through an OAuth 2.0 authorization code flow, with apps built and deployed on HubSpot's developer platform.",
+    "category": "CRM & Sales",
     "website": "https://www.hubspot.com",
     "officialDomains": [
       "hubspot.com"

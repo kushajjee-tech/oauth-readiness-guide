@@ -5,7 +5,7 @@
  * row: a regenerated guide is a new version and older versions stay at /generated/<id>.
  */
 import "server-only";
-import { guideSchema, type Guide } from "@/lib/guide-schema";
+import { guideSchema, type AppCategory, type Guide } from "@/lib/guide-schema";
 import { effectiveStatus, isLibrarySlug, qualityGate, type LibraryMeta } from "@/lib/library";
 
 type DbError = { message: string } | null;
@@ -16,7 +16,7 @@ type VersionRow = { id: string; created_at: string; library: LibraryMeta | null 
 
 /** A row as listed for the home page: the library record plus the few fields a card shows. */
 export type ListingRow = VersionRow & {
-  app: { name: string; description: string; website: string | null; officialDomains: string[] } | null;
+  app: { name: string; description: string; website: string | null; category?: AppCategory; officialDomains: string[] } | null;
   difficulty: Guide["readiness"]["difficulty"] | null;
   approval: Guide["approval"]["required"] | null;
   setup: Guide["timeEstimate"]["activeSetup"] | null;
@@ -165,6 +165,8 @@ export type LibraryCard = {
   description: string;
   website: string | null;
   officialDomains: string[];
+  /** Null for a guide saved before categories existed, and on a "generating" card. */
+  category: AppCategory | null;
   /** Null on a "generating" card: nothing is known yet. */
   difficulty: Guide["readiness"]["difficulty"] | null;
   approval: Guide["approval"]["required"] | null;
@@ -202,6 +204,7 @@ export async function listLibrary(db: GuideDb, now = Date.now()): Promise<Librar
         description: ready.app!.description,
         website: ready.app!.website,
         officialDomains: ready.app!.officialDomains,
+        category: ready.app!.category ?? null,
         difficulty: ready.difficulty,
         approval: ready.approval,
         setup: ready.setup,
@@ -218,6 +221,7 @@ export async function listLibrary(db: GuideDb, now = Date.now()): Promise<Librar
         description: "",
         website: running.library.website,
         officialDomains: [],
+        category: null,
         difficulty: null,
         approval: null,
         setup: null,

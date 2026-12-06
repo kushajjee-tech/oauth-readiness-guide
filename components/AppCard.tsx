@@ -2,24 +2,16 @@ import Link from "next/link";
 import { APPROVAL_LABEL, Badge, approvalTone, difficultyTone } from "./Badge";
 import { Monogram } from "./Monogram";
 import { displayAppName } from "@/lib/utils";
-import type { Guide } from "@/lib/guide-schema";
+import type { BrowsableApp } from "@/lib/directory";
 import { TRUST_LABEL } from "@/lib/library";
 
-/** What the library shows (and searches) for one app. Plain data, safe to pass to a client component. */
-export type DirectoryApp = {
-  slug: string;
-  name: string;
+/** What the library shows, searches and filters for one app. Plain data, safe to pass to a client component. */
+export type DirectoryApp = BrowsableApp & {
   description: string;
-  aliases: string[];
-  matchDomains: string[];
-  /** Null while the guide's first version is being written. */
-  difficulty: Guide["readiness"]["difficulty"] | null;
-  approval: Guide["approval"]["required"] | null;
   /** Short setup-time estimate for the card, or null when the guide has none. */
   setupTime: string | null;
   /** "Reviewed 5 December 2026" or "Generated 6 December 2026". */
   dateLine: string;
-  trust: "curated" | "generated";
   generating?: boolean;
 };
 
@@ -37,6 +29,7 @@ export function AppCard({ app }: { app: DirectoryApp }) {
           </h2>
           <p className="mt-1">
             <Badge tone={app.trust === "curated" ? "accent" : "neutral"}>{TRUST_LABEL[app.trust]}</Badge>
+            <span className="ml-2 text-xs text-subtle">{app.category}</span>
           </p>
         </div>
       </div>

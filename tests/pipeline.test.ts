@@ -239,7 +239,7 @@ describe("verification inside the pipeline", () => {
     ]);
     vi.mocked(researcher.write).mockResolvedValue({
       ...llmOutput(),
-      app: { name: "HubSpot", description: "d", officialDomains: ["evil.example"] },
+      app: { name: "HubSpot", description: "d", category: "CRM & Sales", officialDomains: ["evil.example"] },
     } as never);
     await runGeneration({ input: "HubSpot CRM tool" }, deps);
     const guide = saved[0].guide;

@@ -4,6 +4,7 @@
   "app": {
     "name": "Slack",
     "description": "Workplace messaging platform. Apps connect to workspaces through Slack's OAuth v2 flow to receive bot and user tokens.",
+    "category": "Communication",
     "website": "https://slack.com",
     "officialDomains": [
       "slack.com",

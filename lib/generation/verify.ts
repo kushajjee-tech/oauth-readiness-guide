@@ -179,6 +179,7 @@ export function buildVerifiedGuide(input: VerifyInput): Guide {
     app: {
       name: input.typedName?.trim().slice(0, 100) || output.app.name.trim().slice(0, 100) || input.appName,
       description: output.app.description.trim().slice(0, 600) || `OAuth integration readiness for ${input.appName}.`,
+      category: output.app.category,
       website: input.website,
       officialDomains,
     },

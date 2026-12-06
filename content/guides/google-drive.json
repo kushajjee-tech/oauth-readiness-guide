@@ -4,6 +4,7 @@
   "app": {
     "name": "Google Drive",
     "description": "Google's cloud file storage. Apps reach a user's Drive files through the Google Drive API using OAuth 2.0, with scopes that Google classifies as non-sensitive, sensitive or restricted.",
+    "category": "Storage & Files",
     "website": "https://drive.google.com",
     "officialDomains": [
       "google.com"
