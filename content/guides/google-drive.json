@@ -578,6 +578,16 @@
       "sourceIds": [
         "S12"
       ]
+    },
+    {
+      "text": "The token endpoint checks the client first: a made-up client ID, secret and code got HTTP 401 invalid_client (\"The OAuth client was not found.\"), so this error points at the client ID or secret, not the code.",
+      "confidence": "tested",
+      "sourceIds": [],
+      "run": {
+        "at": "2026-12-06T08:08:42Z",
+        "command": "curl -X POST https://oauth2.googleapis.com/token --data 'grant_type=authorization_code&code=fake-code&redirect_uri=http://localhost:3000/oauth-callback&client_id=fake-client-id&client_secret=fake-secret'",
+        "output": "HTTP 401\n{ \"error\": \"invalid_client\", \"error_description\": \"The OAuth client was not found.\" }"
+      }
     }
   ],
   "agentAssessment": {
@@ -590,6 +600,7 @@
       "Google's OAuth 2.0 policy compliance guide"
     ],
     "counts": {
+      "tested": 1,
       "verified": 39,
       "inferred": 4,
       "unknown": 2

@@ -98,7 +98,7 @@ describe("helpers", () => {
   });
 });
 
-/* ---- presentation helpers (docs/ux-brief.md) ---- */
+/* ---- presentation helpers ---- */
 import { closeMatch, editDistance, splitFirstSentence, splitOptionalTitle } from "@/lib/utils";
 
 describe("closeMatch (did you mean)", () => {

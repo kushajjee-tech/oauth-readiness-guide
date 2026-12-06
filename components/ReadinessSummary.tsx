@@ -1,4 +1,4 @@
-import type { Guide } from "@/lib/guide-schema";
+import { countClaims, type Guide } from "@/lib/guide-schema";
 import {
   OWNER_LABEL,
   couldBlock,
@@ -13,8 +13,6 @@ import { APPROVAL_SHORT, Badge, approvalTone, difficultyTone } from "./Badge";
 import { SourceChips } from "./ClaimItem";
 import { ConfidenceMark } from "./ConfidenceBadge";
 import { AlertIcon } from "./icons";
-
-export const TIME_BASIS_LABEL = { documented: "Documented", inferred: "Inferred" } as const;
 
 /** What "hands-on time" measures, on every guide. */
 export const HANDS_ON_DEFINITION =
@@ -141,6 +139,7 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
   const blockers = couldBlock(guide);
   const openCount = unknownsWithPlace(guide).length;
   const official = officialSourceCount(guide);
+  const tested = countClaims(guide).tested;
   const who = whoDoesWhat(guide.setupSteps);
 
   return (
@@ -244,8 +243,11 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
       </div>
 
       <p className="border-t border-line px-3 py-3 text-[13px] leading-relaxed text-muted sm:px-4">
-        Researched {sources.length} {sources.length === 1 ? "page" : "pages"} ({official} official) · Nothing was tested
-        or registered for you ·{" "}
+        Researched {sources.length} {sources.length === 1 ? "page" : "pages"} ({official} official) ·{" "}
+        {tested > 0
+          ? `${tested} ${tested === 1 ? "check" : "checks"} run by an agent · Nothing registered for you`
+          : "Nothing was tested or registered for you"}{" "}
+        ·{" "}
         <a href="#evidence" className={LINK}>
           How we know
         </a>

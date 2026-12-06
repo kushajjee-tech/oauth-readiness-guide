@@ -256,9 +256,12 @@ describe("HubSpot guide content", () => {
   const verified = () => allClaims(guide).filter((c) => c.confidence === "verified");
   const unknown = () => allClaims(guide).filter((c) => c.confidence === "unknown");
 
-  it("gives a working token endpoint labelled Inferred and names the alternative (sources disagree)", () => {
+  it("settles the token endpoint by testing it, and names both hosts and the newer path", () => {
     const step = guide.setupSteps.find((s) => s.order === 8)!;
-    expect(step.detail.confidence).toBe("inferred");
+    expect(step.detail.confidence).toBe("tested");
+    expect(step.detail.run?.command).toContain("https://api.hubspot.com/oauth/v3/token");
+    expect(step.detail.run?.command).toContain("https://api.hubapi.com/oauth/v3/token");
+    expect(step.detail.run?.output).toContain("BAD_AUTH_CODE");
     expect(step.code?.[0].value).toContain("POST https://api.hubspot.com/oauth/v3/token");
     expect(step.detail.text).toContain("/oauth/2026-09/token");
     // It cites the pages on both sides of the disagreement.
@@ -672,10 +675,14 @@ describe("UX spec data: paths, outcomes, risks, Unknowns, agent notes", () => {
     expect(blockers("google-drive")[0]).toBe("In Testing status the app loses access every 7 days until published.");
   });
 
-  it("has up to three AI-agent notes on every guide, each with a label and a source", () => {
+  it("has three researched AI-agent notes with sources, plus one agent-tested note with its run, on every guide", () => {
     for (const guide of Object.values(guides)) {
-      expect(guide.agentNotes?.length).toBe(3);
-      for (const n of guide.agentNotes!) expect(n.sourceIds.length).toBeGreaterThan(0);
+      const researched = guide.agentNotes!.filter((n) => n.confidence !== "tested");
+      const tested = guide.agentNotes!.filter((n) => n.confidence === "tested");
+      expect(researched).toHaveLength(3);
+      for (const n of researched) expect(n.sourceIds.length).toBeGreaterThan(0);
+      expect(tested).toHaveLength(1);
+      expect(tested[0].run?.output).toMatch(/^HTTP \d{3}/);
     }
   });
 

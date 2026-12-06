@@ -12,7 +12,7 @@ export const CONFIDENCE_META: Record<
     meaning: "An agent did it and saw the result. What it ran and what came back are shown, with the date.",
     Icon: TestedIcon,
   },
-  // Stored as "verified"; shown as Documented (docs/ux-spec.md "Evidence labels").
+  // Stored as "verified"; shown as Documented.
   verified: {
     label: "Documented",
     tone: "ok",

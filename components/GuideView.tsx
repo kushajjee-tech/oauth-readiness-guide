@@ -266,7 +266,7 @@ function ReferenceRow({ id, summary, children }: { id: string; summary: string; 
 /**
  * One guide, curated or generated, as a readiness answer followed by the work and the evidence.
  * Every claim in the data is in the page: short leads are shown, the rest of each claim and its
- * sources sit in a collapsed "Details" (docs/FINAL_LEAN_UX_REQUIREMENTS.md §6.3).
+ * sources sit in a collapsed "Details".
  */
 export function GuideView({
   guide,
@@ -565,7 +565,11 @@ export function GuideView({
                 </div>
                 <div className="bg-surface p-3">
                   <dt className="text-xs text-subtle">Tested</dt>
-                  <dd className="mt-0.5 font-medium">Nothing. You register, configure and submit everything yourself.</dd>
+                  <dd className="mt-0.5 font-medium">
+                    {counts.tested > 0
+                      ? `${counts.tested} ${counts.tested === 1 ? "claim" : "claims"}, each with the agent's command and the provider's answer. Nothing was registered for you: you register, configure and submit everything yourself.`
+                      : "Nothing. You register, configure and submit everything yourself."}
+                  </dd>
                 </div>
               </dl>
               <ConfidenceLegend />

@@ -1,6 +1,6 @@
 /**
- * The error codes of POST /api/generate with their fixed, user-facing messages
- * (docs/TECHNICAL_DESIGN.md §3.1). Raw upstream errors, stack traces and request details
+ * The error codes of POST /api/generate with their fixed, user-facing messages.
+ * Raw upstream errors, stack traces and request details
  * are only ever logged on the server; the browser only ever sees these strings.
  *
  * No server-only imports: the browser uses this file to decide how to show an error.

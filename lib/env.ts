@@ -1,5 +1,5 @@
 /**
- * Server environment (docs/TECHNICAL_DESIGN.md §6.3). The only place environment
+ * Server environment. The only place environment
  * variables for secrets and models are read, so a missing value fails with one clear,
  * server-side message that names the variable but never prints its value.
  *

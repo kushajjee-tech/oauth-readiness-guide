@@ -327,13 +327,18 @@
       "title": "Exchange the code for tokens",
       "phase": "build",
       "detail": {
-        "text": "Your backend posts the code to the token endpoint (the quickstart does this for you). HubSpot's latest API reference also documents api.hubspot.com/oauth/2026-09/token with the same parameters; use the version you build against.",
-        "confidence": "inferred",
+        "text": "Your backend posts the code to the token endpoint (the quickstart does this for you). HubSpot's pages use two hosts, api.hubspot.com and api.hubapi.com, and a newer api.hubspot.com/oauth/2026-09/token. An agent posted a made-up code to /oauth/v3/token on both hosts and to the 2026-09 path: each answered 400 BAD_AUTH_CODE, so all three are live token endpoints.",
+        "confidence": "tested",
         "sourceIds": [
           "S1",
           "S2",
           "S8"
-        ]
+        ],
+        "run": {
+          "at": "2026-12-06T08:08:35Z",
+          "command": "curl -X POST https://api.hubspot.com/oauth/v3/token -H 'Content-Type: application/x-www-form-urlencoded' --data 'grant_type=authorization_code&code=fake-code&redirect_uri=http://localhost:3000/oauth-callback&client_id=fake-client-id&client_secret=fake-secret'\ncurl -X POST https://api.hubapi.com/oauth/v3/token -H 'Content-Type: application/x-www-form-urlencoded' --data 'grant_type=authorization_code&code=fake-code&redirect_uri=http://localhost:3000/oauth-callback&client_id=fake-client-id&client_secret=fake-secret'\ncurl -X POST https://api.hubspot.com/oauth/2026-09/token -H 'Content-Type: application/x-www-form-urlencoded' --data 'grant_type=authorization_code&code=fake-code&redirect_uri=http://localhost:3000/oauth-callback&client_id=fake-client-id&client_secret=fake-secret'",
+          "output": "HTTP 400\n{\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a24a65-d9fd-7682-ae80-08889651ff81\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}\n\nHTTP 400\n{\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a24a65-e1e3-753f-bb77-72eb060d988d\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}\n\nHTTP 400\n{\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a24a65-e479-74fd-96a1-7174b0c4c220\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}"
+        }
       },
       "code": [
         {
@@ -567,7 +572,7 @@
     },
     {
       "phase": "release",
-      "text": "A privately distributed OAuth app can be installed in at most 10 allowlisted accounts, and a static token app in one standard account at a time.",
+      "text": "A privately distributed OAuth app can be installed in at most 10 allowlisted accounts, and a static token app in one standard account at a time (plus up to 10 developer test accounts). Developer test accounts do not count toward the private limit.",
       "confidence": "verified",
       "sourceIds": [
         "S3",
@@ -634,6 +639,16 @@
       "sourceIds": [
         "S8"
       ]
+    },
+    {
+      "text": "The token endpoint checks the code before the client: a made-up client ID, secret and code got 400 BAD_AUTH_CODE, not a client error. That error does not prove your client ID and secret are right.",
+      "confidence": "tested",
+      "sourceIds": [],
+      "run": {
+        "at": "2026-12-06T08:08:35Z",
+        "command": "curl -X POST https://api.hubspot.com/oauth/v3/token -H 'Content-Type: application/x-www-form-urlencoded' --data 'grant_type=authorization_code&code=fake-code&redirect_uri=http://localhost:3000/oauth-callback&client_id=fake-client-id&client_secret=fake-secret'",
+        "output": "HTTP 400\n{\"status\":\"BAD_AUTH_CODE\",\"message\":\"missing or unknown auth code\",\"correlationId\":\"01a24a65-d9fd-7682-ae80-08889651ff81\",\"error\":\"invalid_request\",\"error_description\":\"missing or unknown auth code\"}"
+      }
     }
   ],
   "agentAssessment": {
@@ -647,8 +662,9 @@
       "API usage guidelines and limits, and account types"
     ],
     "counts": {
+      "tested": 2,
       "verified": 43,
-      "inferred": 4,
+      "inferred": 3,
       "unknown": 2
     },
     "uncertainties": [

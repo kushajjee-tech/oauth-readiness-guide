@@ -1,7 +1,7 @@
 # Project Instructions
 
 ## Project Objective
-Build a lean, functional MVP based on the requirements documented in `docs/PRD.md`.
+Build a lean, functional MVP based on the take-home requirements summarised in `README.md`.
 
 ## Product Principles
 - Prioritise demonstrating core user value over feature completeness.

@@ -16,7 +16,7 @@ type GenerateState =
   | { status: "error"; code: ErrorCode; message: string; retryable: boolean };
 
 /**
- * One box for search and generation (docs/ux-spec.md). Typing filters the library (curated and
+ * One box for search and generation. Typing filters the library (curated and
  * generated guides) in the browser, with no request. The last result is always "Generate a
  * guide for …", which starts a run and opens the guide's permanent page, where progress shows.
  */

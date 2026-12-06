@@ -16,7 +16,7 @@ import { allClaims, countClaims, type Claim, type Guide, type Source } from "@/l
 // DirectorySearch calls useRouter, which needs the app router; unit tests have none.
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
-// Display order of the page (docs/FINAL_LEAN_UX_REQUIREMENTS.md §4). The readiness panel and
+// Display order of the page. The readiness panel and
 // next action come first; approval, scopes, difficulty and time reasoning are collapsed rows under
 // "Reference"; the agent assessment and sources are under "How we know". All ten categories are on the page.
 const SECTION_IDS = [
@@ -233,7 +233,8 @@ describe.each(entries.map((e) => [e.slug, e.guide] as const))("GuideView: %s", (
     expect(digest).toContain(collapse(guide.nextAction.text)); // never truncated
     expect(digest).toContain("Could block you");
     expect(digest).not.toContain("Could block your launch");
-    expect(digest).toContain("Nothing was tested or registered for you");
+    const tested = countClaims(guide).tested;
+    expect(digest).toContain(tested > 0 ? `${tested} check${tested === 1 ? "" : "s"} run by an agent · Nothing registered for you` : "Nothing was tested or registered for you");
     expect(digest).toContain("How we know");
   });
 
@@ -418,7 +419,17 @@ describe.each(entries.map((e) => [e.slug, e.guide] as const))("GuideView: %s", (
     expect(html).toContain("Reviewed 5 Dec 2026");
     expect(html).toContain("OAuth supported");
     expect(html).not.toContain(guide.app.description); // the card has it; the guide leads with the answer
-    expect(text).toContain("Nothing. You register, configure and submit everything yourself.");
+    expect(text).toContain("you register, configure and submit everything yourself.");
+  });
+
+  it("shows each Tested claim with the agent's command and the provider's answer", () => {
+    const tested = allClaims(guide).filter((c) => c.confidence === "tested");
+    expect(tested.length).toBeGreaterThan(0); // every curated guide has at least one endpoint probe
+    for (const c of tested) {
+      expect(c.run).toBeDefined();
+      expect(html).toContain(">Tested<");
+      expect(text).toContain(collapse(c.run!.output.split("\n")[0]));
+    }
   });
 
   it("keeps every setup step, scope, source and claim text in the page", () => {
@@ -550,7 +561,7 @@ describe("GuideView: edge cases", () => {
   });
 });
 
-describe("trust banner, watch out, open questions, banners (docs/ux spec P0)", () => {
+describe("trust banner, watch out, open questions, banners", () => {
   const slack: Guide = listCuratedGuides()[0].guide;
   const generated: Guide = {
     ...structuredClone(slack),

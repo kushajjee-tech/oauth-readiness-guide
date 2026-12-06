@@ -1,5 +1,5 @@
 /**
- * OpenAI structured generation (docs/TECHNICAL_DESIGN.md §3.4): one Responses API call
+ * OpenAI structured generation: one Responses API call
  * whose output must match the Zod schema. Server-only: the API key never leaves this process.
  *
  * Automatic retries are off (`maxRetries: 0`; the SDK default is 2), so one generation

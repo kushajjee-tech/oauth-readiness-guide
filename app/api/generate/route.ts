@@ -1,5 +1,5 @@
 /**
- * POST /api/generate: the only API endpoint (docs/TECHNICAL_DESIGN.md §3.1).
+ * POST /api/generate: the only API endpoint.
  * Body: { input: string, website?: string, force?: boolean }. See lib/api-errors.ts for the responses.
  */
 import "server-only";

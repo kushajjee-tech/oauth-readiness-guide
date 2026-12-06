@@ -1,6 +1,6 @@
 /**
  * Curated guide library: loads, validates and matches the hand-written guides in
- * content/guides/*.json (docs/TECHNICAL_DESIGN.md §3.6, MVP_SCOPE P0-8 and P0-18).
+ * content/guides/*.json.
  *
  * Guides are imported statically (not read from disk at runtime) so they are bundled
  * with the app on Vercel. To add a guide: add its JSON file and one entry to

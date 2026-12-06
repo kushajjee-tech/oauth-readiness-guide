@@ -262,7 +262,7 @@
       ],
       "pathTag": "Other workspaces only",
       "detail": {
-        "text": "Slack redirects to your Redirect URL with a code that expires after ten minutes. Check state, then post the code, client_id and client_secret to oauth.v2.access.",
+        "text": "Slack redirects to your Redirect URL with a code that expires after ten minutes. Check state if you sent one, then post the code, client_id and client_secret to oauth.v2.access.",
         "confidence": "verified",
         "sourceIds": [
           "S1"
@@ -410,7 +410,7 @@
     },
     "triggers": [
       {
-        "text": "Submission needs the app installed and tested on 10 or more active workspaces (used in the past 28 days); the review guide says apps that do not meet this are blocked from submitting. Sandbox workspaces do not count.",
+        "text": "Submission needs the app installed and tested on 10 or more active workspaces (used in the past 28 days); the review guide says apps that do not meet this are blocked from submitting. Sandbox workspaces do not count. Security and compliance partners using the Discovery API are exempt.",
         "confidence": "verified",
         "sourceIds": [
           "S8",
@@ -510,7 +510,7 @@
       ]
     },
     {
-      "text": "Web API methods are assigned one of four rate-limit tiers (1+, 20+, 50+ and 100+ requests per minute for Tiers 1 to 4), evaluated per method, per workspace, per app. Slack says each tier's limits are subject to change.",
+      "text": "Web API methods are assigned one of four rate-limit tiers (1+, 20+, 50+ and 100+ requests per minute for Tiers 1 to 4), evaluated per method, per workspace, per app; a few methods have a Special tier with their own rules. Slack says each tier's limits are subject to change.",
       "confidence": "verified",
       "sourceIds": [
         "S10"
@@ -549,6 +549,16 @@
         "S1",
         "S9"
       ]
+    },
+    {
+      "text": "oauth.v2.access reports failure inside a 200 response: an agent posting a made-up code got HTTP 200 with \"ok\": false and \"error\": \"invalid_code\". Check ok, not the HTTP status.",
+      "confidence": "tested",
+      "sourceIds": [],
+      "run": {
+        "at": "2026-12-06T08:08:41Z",
+        "command": "curl -X POST https://slack.com/api/oauth.v2.access --data 'code=fake-code&client_id=fake-client-id&client_secret=fake-secret'",
+        "output": "HTTP 200\n{\"ok\":false,\"error\":\"invalid_code\"}"
+      }
     }
   ],
   "agentAssessment": {
@@ -561,6 +571,7 @@
       "Standardized app authentication (localhost support)"
     ],
     "counts": {
+      "tested": 1,
       "verified": 36,
       "inferred": 4,
       "unknown": 2

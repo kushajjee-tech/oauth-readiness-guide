@@ -1,5 +1,5 @@
 /**
- * Mock generation (docs/TECHNICAL_DESIGN.md §7). Replaces ONLY the two paid steps
+ * Mock generation. Replaces ONLY the two paid steps
  * (Tavily search and the OpenAI call). Validation, curated matching, rate limiting,
  * verification, persistence and the share link all run for real.
  *

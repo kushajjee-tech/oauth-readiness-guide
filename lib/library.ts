@@ -1,5 +1,5 @@
 /**
- * The guide library (docs/ux-spec.md "Guide library"): every generated guide is kept under
+ * The guide library: every generated guide is kept under
  * one permanent URL per app, /guides/<slug>. Pure helpers only; the database side is in
  * lib/guide-store.ts. No server-only imports, so the browser can use the types.
  */
@@ -67,7 +67,7 @@ export function effectiveStatus(meta: Pick<LibraryMeta, "status" | "startedAt">,
 }
 
 /* -------------------------------------------------------------------------- */
-/* Quality gate (docs/ux-spec.md "Listed only if it passes a quality gate")    */
+/* Quality gate                                                               */
 /* -------------------------------------------------------------------------- */
 
 const verified = (claims: Claim[]) => claims.some((c) => c.confidence === "verified");
@@ -92,7 +92,7 @@ export function qualityGate(guide: Guide): { listed: boolean; missing: string[] 
   return { listed: missing.length === 0, missing };
 }
 
-/** The trust badge for a guide (docs/ux-spec.md "Trust levels"). */
+/** The trust badge for a guide. */
 export type Trust = "curated" | "generated" | "unlisted";
 
 export const TRUST_LABEL: Record<Trust, string> = {

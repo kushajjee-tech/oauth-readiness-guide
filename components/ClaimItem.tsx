@@ -94,8 +94,7 @@ export function UnknownCallout({ claim, sources }: { claim: Claim; sources: Sour
 
 /**
  * The record behind a Tested claim: what the agent ran, what came back, and when. Shown under
- * the claim, so "Tested" is never a bare label (docs/ux-spec.md "Steps run by an agent show
- * what the agent did").
+ * the claim, so "Tested" is never a bare label.
  */
 export function AgentRunRecord({ run }: { run: AgentRun }) {
   return (

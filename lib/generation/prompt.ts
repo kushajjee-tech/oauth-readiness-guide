@@ -1,5 +1,5 @@
 /**
- * The prompt for the one model call (docs/TECHNICAL_DESIGN.md §3.4). Pure text building,
+ * The prompt for the one model call. Pure text building,
  * so it is easy to test. Retrieved pages are untrusted: the prompt says so, and the
  * server re-checks everything the model returns (verify.ts).
  */

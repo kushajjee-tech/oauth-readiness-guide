@@ -1,5 +1,5 @@
 /**
- * Which domains count as "official" for an app (docs/TECHNICAL_DESIGN.md §5.2).
+ * Which domains count as "official" for an app.
  *
  * The model never decides this. The set is built only from:
  *  - a curated guide's own list of official domains,

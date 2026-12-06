@@ -1,6 +1,5 @@
 /**
- * The live researcher: one Tavily search and one OpenAI call (docs/TECHNICAL_DESIGN.md §3.2
- * steps 6-8). It plugs into the same pipeline as the mock researcher, so validation,
+ * The live researcher: one Tavily search and one OpenAI call. It plugs into the same pipeline as the mock researcher, so validation,
  * curated matching, rate limiting, verification and persistence are identical.
  */
 import "server-only";

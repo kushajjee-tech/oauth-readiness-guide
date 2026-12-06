@@ -1,5 +1,5 @@
 /**
- * Single source of truth for the guide data shape (docs/TECHNICAL_DESIGN.md §5.1).
+ * Single source of truth for the guide data shape.
  *
  * Three schemas live here:
  *  - `guideSchema`          the stored guide: curated JSON files and `guides.guide` in Supabase.
@@ -13,7 +13,7 @@
  */
 import { z } from "zod";
 
-/** Shown on every guide (docs/MVP_SCOPE.md P0-19). */
+/** Shown on every guide. */
 export const TESTING_STATEMENT =
   "Documentation only — not tested in provider portal.";
 
@@ -22,7 +22,7 @@ export const TESTING_STATEMENT =
 /* -------------------------------------------------------------------------- */
 
 /**
- * Evidence labels (docs/ux-spec.md "Evidence labels"). Shown as Tested, Documented, Inferred
+ * Evidence labels. Shown as Tested, Documented, Inferred
  * and Unknown. The stored value "verified" is shown as Documented: the official docs state it.
  * "tested" means an agent did it and saw the result; it is set by the server from an agent
  * run, never by the model, and always carries that run's record.
@@ -81,7 +81,7 @@ const phaseSchema = z.enum(PHASES);
 /** How much a risk matters. blocker: stops the build, installs or listing on that path. delay: costs time. note: worth knowing. */
 export const SEVERITIES = ["blocker", "delay", "note"] as const;
 
-/** Who does a step (docs/ux-spec.md "Mark who does each step"). */
+/** Who does a step. */
 export const STEP_OWNERS = ["agent", "you", "provider"] as const;
 export type StepOwner = (typeof STEP_OWNERS)[number];
 export type Severity = (typeof SEVERITIES)[number];
@@ -173,8 +173,8 @@ const guideShapeSchema = z.strictObject({
   // Curated guides only: the scopes listed are examples, not the full set. Generated guides omit it.
   scopesAreExamples: z.boolean().optional(),
 
-  // The 10 sections of the standard guide (docs/prd.md §5B). Lists are never empty:
-  // missing information is stored as an explicit Unknown claim (TECHNICAL_DESIGN §5.3).
+  // The 10 sections of the standard guide. Lists are never empty:
+  // missing information is stored as an explicit Unknown claim.
   // 1. Readiness Overview
   readiness: z.strictObject({
     difficulty: z.enum(DIFFICULTY_LEVELS),
@@ -234,8 +234,8 @@ const guideShapeSchema = z.strictObject({
   blockers: nonEmptyList(phasedClaimSchema),
   // 8. Next Action
   nextAction: claimSchema,
-  // For AI agents: up to three facts that matter when an agent calls the API.
-  agentNotes: z.array(agentNoteSchema).max(3).optional(),
+  // For AI agents: facts that matter when an agent calls the API. Up to three researched notes (the generator's limit), plus room for one agent-tested finding.
+  agentNotes: z.array(agentNoteSchema).max(4).optional(),
   // 9. Agent Assessment
   agentAssessment: z.strictObject({
     researched: z.array(nonEmpty),
@@ -479,7 +479,7 @@ export const generateRequestSchema = z.strictObject({
   input: z.string().trim().min(2).max(100),
   // Optional official website. With a name in `input`, the name is kept as the app's name.
   website: z.string().trim().min(2).max(100).optional(),
-  // true = generate even if the input matches a curated app (docs/MVP_SCOPE.md P0-18).
+  // true = generate even if the input matches a curated app.
   force: z.boolean().optional(),
 });
 export type GenerateRequest = z.infer<typeof generateRequestSchema>;

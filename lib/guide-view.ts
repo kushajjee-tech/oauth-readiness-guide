@@ -1,5 +1,5 @@
 /**
- * Pure presentation helpers for the guide page (docs/ux spec §4.2, §7). They only decide what
+ * Pure presentation helpers for the guide page. They only decide what
  * to show first and how to group it. They never change, shorten or drop a claim's text.
  */
 import type { Claim, Guide, Phase, PhasedClaim, StepOwner } from "./guide-schema";
@@ -7,7 +7,6 @@ import { splitFirstSentence } from "./utils";
 
 /** A lead longer than this is not used as a short preview; the whole text is shown instead. */
 export const LEAD_MAX_CHARS = 200;
-export const WATCH_OUT_COUNT = 3;
 export const SCOPES_SHOWN = 5;
 
 /**
@@ -69,16 +68,8 @@ export function timeRangeNote(range: string): string | null {
   return match ? match[1].trim() : null;
 }
 
-/** Any claims (prerequisites, blockers) split into real items and research gaps, keeping their positions. */
-export function splitGaps<T extends Claim>(claims: T[]): { items: { claim: T; index: number }[]; gaps: { claim: T; index: number }[] } {
-  const items: { claim: T; index: number }[] = [];
-  const gaps: { claim: T; index: number }[] = [];
-  claims.forEach((claim, index) => (isResearchGap(claim) ? gaps : items).push({ claim, index }));
-  return { items, gaps };
-}
-
 /* -------------------------------------------------------------------------- */
-/* Paths, risks and Unknowns (docs/FINAL_LEAN_UX_REQUIREMENTS.md §15)          */
+/* Paths, risks and Unknowns                                                  */
 /* -------------------------------------------------------------------------- */
 
 export const COULD_BLOCK_COUNT = 3;
@@ -157,7 +148,7 @@ export function isExecutableStep(step: Guide["setupSteps"][number]): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Who does what (docs/ux-spec.md "Mark who does each step")                  */
+/* Who does what                                                              */
 /* -------------------------------------------------------------------------- */
 
 export const OWNER_LABEL: Record<StepOwner, string> = { agent: "Agent", you: "You", provider: "Provider" };

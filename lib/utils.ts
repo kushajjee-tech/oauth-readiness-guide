@@ -83,7 +83,7 @@ export function generateHref(term?: string): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Presentation helpers (docs/ux-brief.md). Pure text handling; no guide data changes. */
+/* Presentation helpers. Pure text handling; no guide data changes.           */
 /* -------------------------------------------------------------------------- */
 
 /** Levenshtein edit distance. Used only for the "Did you mean" suggestion on a tiny list. */
@@ -159,7 +159,7 @@ export function splitFirstSentence(text: string): { first: string; rest: string 
 }
 
 /* -------------------------------------------------------------------------- */
-/* Domains (docs/TECHNICAL_DESIGN.md §5.2)                                     */
+/* Domains                                                                    */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -225,7 +225,7 @@ export function isSharedHostingDomain(base: string): boolean {
 }
 
 /* -------------------------------------------------------------------------- */
-/* App input (docs/TECHNICAL_DESIGN.md §3.2 step 1)                            */
+/* App input                                                                  */
 /* -------------------------------------------------------------------------- */
 
 export const INPUT_MIN_LENGTH = 2;

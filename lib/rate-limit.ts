@@ -1,5 +1,5 @@
 /**
- * Rate limiting (docs/TECHNICAL_DESIGN.md §4.3, §6.4). The counting itself is one
+ * Rate limiting. The counting itself is one
  * PostgreSQL function (supabase/schema.sql) so two simultaneous requests cannot both
  * pass a limit; this file holds the limits, works out who the caller is and calls it.
  */

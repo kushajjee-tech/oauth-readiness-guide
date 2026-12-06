@@ -1,6 +1,5 @@
 /**
- * Saving and loading generated guides (docs/TECHNICAL_DESIGN.md §3.6, docs/ux-spec.md
- * "Guide library"). A guide is one jsonb document in the `guides` table. Each row also
+ * Saving and loading generated guides. A guide is one jsonb document in the `guides` table. Each row also
  * carries a `library` record (slug, status, the original request), so one app has one
  * permanent URL, /guides/<slug>, from the moment generation starts. Every run is its own
  * row: a regenerated guide is a new version and older versions stay at /generated/<id>.

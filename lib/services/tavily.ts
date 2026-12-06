@@ -1,5 +1,5 @@
 /**
- * Tavily search (docs/TECHNICAL_DESIGN.md §3.3): one Advanced search per generation,
+ * Tavily search: one Advanced search per generation,
  * called with plain `fetch`. Server-only: the API key never leaves this process.
  *
  * Results become sources S1..S5. The URLs are the ones Tavily returned, so every

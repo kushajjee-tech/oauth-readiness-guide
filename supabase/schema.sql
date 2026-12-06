@@ -1,4 +1,4 @@
--- OAuth Readiness Guide: database schema (docs/TECHNICAL_DESIGN.md §4).
+-- OAuth Readiness Guide: database schema.
 --
 -- Run this ONCE per Supabase project, in the SQL editor. It is safe to run again
 -- (create ... if not exists / create or replace).

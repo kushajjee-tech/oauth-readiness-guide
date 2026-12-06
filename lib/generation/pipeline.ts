@@ -1,5 +1,5 @@
 /**
- * The generation workflow (docs/TECHNICAL_DESIGN.md §3.2), as one function with its
+ * The generation workflow, as one function with its
  * outside world passed in, so tests can run it with stubs and no network.
  *
  *   validate -> curated match -> library match -> rate limit -> start the library row

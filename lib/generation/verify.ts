@@ -1,5 +1,5 @@
 /**
- * Turns the model's output into a stored guide (docs/TECHNICAL_DESIGN.md §5.3).
+ * Turns the model's output into a stored guide.
  *
  * The model is not trusted for anything that decides how much a claim can be believed:
  *  - it cites sources by id only; ids we did not retrieve are dropped, so a made-up
