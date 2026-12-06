@@ -7,6 +7,7 @@ import type { ErrorCode } from "@/lib/api-errors";
 import { requestGuide } from "@/lib/generate-client";
 import { closeMatch, normalizeName, parseAppInput, searchApps } from "@/lib/utils";
 import { HomeHint } from "./HomeHint";
+import { SEARCH_EVENT, type SearchCommand } from "./HeaderNav";
 import { AppCard, type DirectoryApp } from "./AppCard";
 import { ErrorState } from "./ErrorState";
 import { ArrowRightIcon, SearchIcon } from "./icons";
@@ -49,6 +50,25 @@ export function DirectorySearch({
   useEffect(() => {
     if (autoFocus || initialQuery) inputRef.current?.focus();
   }, [autoFocus, initialQuery]);
+
+  // Header buttons clicked while already on this page: "Generate a guide" focuses the box,
+  // "Guides" clears it and shows everything.
+  useEffect(() => {
+    function onCommand(event: Event) {
+      const command = (event as CustomEvent<SearchCommand>).detail;
+      if (command === "reset") {
+        setQuery("");
+        setGenerate({ status: "idle" });
+      }
+      const input = inputRef.current;
+      if (!input) return;
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+      input.focus({ preventScroll: true });
+      if (command === "focus") input.select();
+    }
+    window.addEventListener(SEARCH_EVENT, onCommand);
+    return () => window.removeEventListener(SEARCH_EVENT, onCommand);
+  }, []);
 
   async function startGeneration() {
     if (!parsed?.ok || generate.status === "starting") return;

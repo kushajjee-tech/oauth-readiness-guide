@@ -69,6 +69,8 @@ export function GuideTour() {
     returnFocus.current = document.activeElement as HTMLElement | null;
     setSteps(available);
     setIndex(0);
+    // Starting counts as seen, so leaving mid-tour (through the header, say) never brings it back.
+    setLocalFlag(SEEN_KEY);
   }, []);
 
   const close = useCallback(() => {
@@ -142,8 +144,12 @@ export function GuideTour() {
 
   // Popover below the outline if it fits, else above, else pinned to the bottom of the screen.
   const width = Math.min(340, vw - 2 * GAP);
-  const popTop =
-    bottom + GAP + height <= vh ? bottom + GAP : top - GAP - height >= 0 ? top - GAP - height : vh - height - GAP;
+  // The sticky header (56px, above the tour) stays usable, so the popover never goes under it.
+  const minTop = 56 + GAP;
+  const popTop = Math.max(
+    minTop,
+    bottom + GAP + height <= vh ? bottom + GAP : top - GAP - height >= minTop ? top - GAP - height : vh - height - GAP,
+  );
   const popLeft = Math.min(Math.max(left, GAP), vw - width - GAP);
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
@@ -167,7 +173,7 @@ export function GuideTour() {
   }
 
   return (
-    <div className="fixed inset-0 z-50" onKeyDown={onKeyDown}>
+    <div className="fixed inset-0 z-20" onKeyDown={onKeyDown}>
       {/* Clicking anywhere outside the popover ends the tour. */}
       <div className="absolute inset-0" onClick={close} aria-hidden="true" />
       <div

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeaderNav } from "./HeaderNav";
 
 /** Site-wide header. "Generate a guide" opens the home box (search and generation) so no page is a dead end. */
 export function SiteHeader() {
@@ -16,17 +17,7 @@ export function SiteHeader() {
             OAuth Readiness<span className="hidden text-muted sm:inline"> Guide</span>
           </span>
         </Link>
-        <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm">
-          <Link href="/" className="hidden rounded-md px-3 py-1.5 text-muted sm:block hover:bg-surface-muted hover:text-foreground">
-            Guides
-          </Link>
-          <Link
-            href="/?generate=1"
-            className="whitespace-nowrap rounded-lg border border-line-strong bg-surface px-3 py-1.5 font-medium hover:bg-surface-muted"
-          >
-            Generate a guide
-          </Link>
-        </nav>
+        <HeaderNav />
       </div>
     </header>
   );
