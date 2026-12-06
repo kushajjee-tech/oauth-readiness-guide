@@ -1,0 +1,670 @@
+{
+  "schemaVersion": 1,
+  "kind": "curated",
+  "app": {
+    "name": "Google Drive",
+    "description": "Google's cloud file storage. Apps reach a user's Drive files through the Google Drive API using OAuth 2.0, with scopes that Google classifies as non-sensitive, sensitive or restricted.",
+    "website": "https://drive.google.com",
+    "officialDomains": [
+      "google.com"
+    ]
+  },
+  "oauthSupport": "supported",
+  "paths": [
+    {
+      "id": "internal",
+      "who": "Users in my own Google Workspace org",
+      "setting": "Internal user type",
+      "review": {
+        "text": "No verification. An admin may need to allow restricted Workspace scopes.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9",
+          "S11"
+        ]
+      },
+      "steps": "1–7",
+      "recommended": false
+    },
+    {
+      "id": "pilot",
+      "who": "A pilot with named users",
+      "setting": "External, Testing, up to 100 test users",
+      "review": {
+        "text": "None; test users' authorizations expire 7 days after consent.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9",
+          "S10"
+        ]
+      },
+      "steps": "1–8",
+      "recommended": true
+    },
+    {
+      "id": "public",
+      "who": "Any Google user",
+      "setting": "External, In production",
+      "review": {
+        "text": "Brand verification; sensitive or restricted scopes add verification; restricted scopes through a server add an annual CASA assessment.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S4"
+        ]
+      },
+      "steps": "All",
+      "recommended": false
+    }
+  ],
+  "readiness": {
+    "difficulty": "Medium",
+    "rationale": {
+      "text": "Getting a working integration in Testing status is a short run of Google Cloud console steps, and the non-sensitive drive.file scope avoids the heavier reviews. The rating is Medium for that path. It would be Hard if your feature needs a restricted scope such as drive or drive.readonly, because Google then requires restricted scope verification and, for apps that access that data from or through a server, an annual third-party security assessment. The rating itself is the author's judgment of those documented requirements.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S3",
+        "S4"
+      ]
+    }
+  },
+  "timeEstimate": {
+    "activeSetup": {
+      "range": "About 1–2 hours (project, consent screen, OAuth client, OAuth backend, first API call)",
+      "basis": "inferred",
+      "claim": {
+        "text": "Google publishes no setup-time estimate. The range covers going from zero to a first Drive API call with a user-authorized token in Testing status: enable the API, configure the consent screen, create a Web application client, run your OAuth backend and exchange the code once.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1",
+          "S5",
+          "S6",
+          "S7"
+        ]
+      }
+    },
+    "externalWaiting": {
+      "range": "Up to 10 days, or several weeks (public release only: sensitive scopes, or restricted scopes)",
+      "basis": "documented",
+      "claim": {
+        "text": "Google's sensitive scope page says the verification process can take up to 10 days. Its restricted scope page says that process can potentially take several weeks, because of the annual third-party security assessment, and that brand verification typically takes 2-3 business days if branding changed since the last approved consent screen. Apps that stay in Testing status or are used only inside your own organization do not need this review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S4"
+        ]
+      }
+    }
+  },
+  "prerequisites": [
+    {
+      "text": "A Google account that can create Cloud projects.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S7"
+      ],
+      "phase": "build"
+    },
+    {
+      "phase": "build",
+      "text": "A server-side endpoint that receives Google's redirect with the authorization code. Web app redirect URIs must use HTTPS in production; for local testing Google allows a URI on the local machine such as http://localhost:8080.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S5",
+        "S8"
+      ]
+    },
+    {
+      "phase": "build",
+      "text": "Long-term storage for refresh tokens, which Google says to keep using while they remain valid. Google says that if your application loses the refresh token, the user has to repeat the consent flow.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S5"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "For public release: a publicly accessible home page on a domain you own and have verified in Google Search Console, with a privacy policy hosted on the same domain and linked from the consent screen.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3",
+        "S8"
+      ]
+    }
+  ],
+  "setupSteps": [
+    {
+      "order": 1,
+      "title": "Create a Cloud project and enable the Drive API",
+      "phase": "build",
+      "detail": {
+        "text": "In the Google Cloud console create a project, go to APIs & Services > Library > Google Workspace, select the Google Drive API and click Enable.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7",
+          "S8"
+        ]
+      },
+      "code": [
+        {
+          "value": "gcloud services enable drive.googleapis.com",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the Drive API shows as enabled for the project.",
+      "notes": "Google's OAuth policies require separate projects for testing and production, so expect to repeat this in a production project later."
+    },
+    {
+      "order": 2,
+      "title": "Configure the consent screen",
+      "phase": "build",
+      "detail": {
+        "text": "Go to Google Auth platform > Branding and click Get Started. Enter an app name and support email, choose Internal or External under Audience, add a contact email, accept the User Data Policy and click Create. For External, add yourself under Audience > Test users.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1"
+        ]
+      },
+      "outcome": "Audience shows Publishing status Testing (External) and lists your test users.",
+      "notes": "The consent screen configuration cannot be removed after you create it."
+    },
+    {
+      "order": 3,
+      "title": "Declare the scopes your app needs",
+      "phase": "build",
+      "detail": {
+        "text": "Open Data Access > Add or Remove Scopes and select the fewest scopes you need. Start with drive.file, which is non-sensitive.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1",
+          "S2"
+        ]
+      },
+      "outcome": "the scopes are listed under Data Access.",
+      "notes": "The scopes declared here are the most your app can ever request; your code must also request them. Moving to a restricted scope later adds verification and a security assessment.",
+      "unknowns": [
+        {
+          "text": "Whether a general AI assistant counts as a \"productivity\" app for restricted Drive scopes is not documented.",
+          "confidence": "unknown",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": "Describe the use case in the verification request."
+        }
+      ]
+    },
+    {
+      "order": 4,
+      "title": "Create a Web application OAuth client",
+      "phase": "build",
+      "detail": {
+        "text": "Go to Google Auth platform > Clients, click Create Client, choose Web application and add your server's callback under Authorized redirect URIs. Click Create.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6",
+          "S5"
+        ]
+      },
+      "outcome": "the client ID and client secret are shown.",
+      "notes": "For local testing Google allows a redirect URI such as http://localhost:8080; production redirect URIs must use HTTPS."
+    },
+    {
+      "order": 5,
+      "title": "Send the user to Google's authorization endpoint",
+      "phase": "build",
+      "detail": {
+        "text": "Redirect the user to the authorization endpoint with your client_id, redirect_uri, response_type=code, your scope, access_type=offline and a state value.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S5"
+        ]
+      },
+      "code": [
+        {
+          "value": "https://accounts.google.com/o/oauth2/v2/auth?client_id=…&redirect_uri=…&response_type=code&scope=https://www.googleapis.com/auth/drive.file&access_type=offline&state=…",
+          "lang": "text"
+        }
+      ],
+      "outcome": "Google's consent screen shows your app and the Drive scope.",
+      "notes": "redirect_uri must exactly match an authorized redirect URI, including scheme, case and trailing slash, or Google returns redirect_uri_mismatch."
+    },
+    {
+      "order": 6,
+      "title": "Exchange the code for tokens and store them",
+      "phase": "build",
+      "detail": {
+        "text": "Post the code, client_id, client_secret, redirect_uri and grant_type=authorization_code to the token endpoint. Keep the refresh token in long-term storage. If no refresh token is returned, the user already consented once.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S5"
+        ]
+      },
+      "code": [
+        {
+          "value": "POST https://oauth2.googleapis.com/token\ncode=…\nclient_id=…\nclient_secret=…\nredirect_uri=…\ngrant_type=authorization_code",
+          "lang": "http"
+        }
+      ],
+      "outcome": "the response has access_token, expires_in and refresh_token.",
+      "notes": "A refresh token is returned only when you set access_type=offline. To get a new one, the user must revoke the existing grant or you must send prompt=consent in the authorization request."
+    },
+    {
+      "order": 7,
+      "title": "Call the Drive API and refresh the token",
+      "phase": "build",
+      "detail": {
+        "text": "Send the access token with Drive API requests. When it expires, use the refresh token to get a new access token.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S5"
+        ]
+      },
+      "outcome": "a Drive API call returns your files and a refresh returns a new access token."
+    },
+    {
+      "order": 8,
+      "title": "Test with your listed test users",
+      "phase": "build",
+      "paths": [
+        "pilot",
+        "public"
+      ],
+      "pathTag": "External apps only",
+      "detail": {
+        "text": "Sign in as each test user and authorize the app. While Publishing status is Testing, only listed test users can authorize, and they see a tester warning screen.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S9"
+        ]
+      },
+      "outcome": "each test user completes consent and the app reads their files."
+    },
+    {
+      "order": 9,
+      "title": "Submit for verification before public release",
+      "phase": "release",
+      "paths": [
+        "public"
+      ],
+      "pathTag": "Any Google user only",
+      "detail": {
+        "text": "Verify branding first (Verify Branding on the Branding page, then publish within 7 days). If you use sensitive or restricted scopes, request data access verification with a justification per scope and an unlisted YouTube demo video.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S4"
+        ]
+      },
+      "outcome": "the Branding page shows verification in progress.",
+      "notes": "Restricted scopes accessed through a server also need the annual security assessment.",
+      "unknowns": [
+        {
+          "text": "The cost and lead time of the third-party security assessment are not stated on the pages reviewed.",
+          "confidence": "unknown",
+          "sourceIds": [
+            "S4"
+          ],
+          "howToCheck": "Ask a CASA assessor for a quote and timeline before you commit to a restricted scope."
+        }
+      ]
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "https://www.googleapis.com/auth/drive.file",
+      "purpose": {
+        "text": "Non-sensitive. Per Google's scope table: create new Drive files, or modify existing files, that you open with the app or that the user shares with it using the Google Picker API or the app's file picker. Google recommends migrating restricted-scope apps to it and describes it as per-file, narrow access.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive.appdata",
+      "purpose": {
+        "text": "Non-sensitive. View and manage the app's own configuration data in the user's Drive. Google lists drive.appfolder alongside it.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive.install",
+      "purpose": {
+        "text": "Non-sensitive. Lets the app appear as an option in Drive's \"Open with\" or \"New\" menu.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive.apps.readonly",
+      "purpose": {
+        "text": "Sensitive. View apps authorized to access the user's Drive. Sensitive scopes need additional OAuth app verification.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S3"
+        ]
+      },
+      "reviewImpact": "sensitive review"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive.readonly",
+      "purpose": {
+        "text": "Restricted. View and download all of the user's Drive files. Restricted scopes need restricted scope verification, and a security assessment if the app stores or transmits that data on servers.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S4"
+        ]
+      },
+      "reviewImpact": "restricted + assessment"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive",
+      "purpose": {
+        "text": "Restricted. View and manage all of the user's Drive files. Same verification path as drive.readonly.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S4"
+        ]
+      },
+      "reviewImpact": "restricted + assessment"
+    },
+    {
+      "scope": "https://www.googleapis.com/auth/drive.metadata.readonly",
+      "purpose": {
+        "text": "Restricted. View metadata for files in the user's Drive. Google lists it in the restricted scopes table.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      "reviewImpact": "restricted + assessment"
+    }
+  ],
+  "approval": {
+    "required": "conditional",
+    "summary": {
+      "text": "Whether Google must review your app depends on audience and scopes. Google's sensitive scope page says to submit for verification if you want the app available to any user with a Google Account, and lists exceptions: personal use, apps in Testing status, service-owned data via a service account, internal use (which might need approval from an organization administrator), and domain-wide installation (which still needs verification if it uses sensitive or restricted scopes).",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1",
+        "S3"
+      ]
+    },
+    "triggers": [
+      {
+        "text": "Using a sensitive scope such as drive.apps.readonly requires additional OAuth app verification (Drive scopes page), and Google's sensitive scope page says the review must be completed before any Google Account can grant access.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1",
+          "S2",
+          "S3"
+        ]
+      },
+      {
+        "text": "Using a restricted scope (drive, drive.readonly, drive.metadata.readonly and others) requires restricted scope verification, unless the app's use qualifies for an exception.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S4"
+        ]
+      },
+      {
+        "text": "If a restricted-scope app can access Google user data from or through a third-party server, Google requires a security assessment by a Google-approved independent assessor.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      {
+        "text": "Only apps in the permitted categories may use restricted Drive scopes: backup and sync, productivity and education, or reporting and security.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      {
+        "text": "Verified restricted scopes must be reverified and reassessed at least every 12 months after the Letter of Assessment approval date, and adding a new restricted scope might need reassessment.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      {
+        "text": "Google Workspace administrators can restrict access to sensitive scopes to OAuth client IDs the organization has marked as trusted, so a customer's admin can block an unverified client.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3"
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "text": "In Testing status, test users' authorizations expire 7 days after consent, so the app loses access every 7 days until it is published. Only up to 100 listed test users can authorize.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S9",
+        "S10"
+      ],
+      "phase": "build",
+      "severity": "blocker",
+      "paths": [
+        "pilot"
+      ],
+      "watchOut": "In Testing status the app loses access every 7 days until published."
+    },
+    {
+      "phase": "release",
+      "text": "Google's Drive scopes page says only three app types may use restricted Drive scopes: backup and sync, productivity and education, or reporting and security. An app outside those categories cannot rely on drive, drive.readonly or drive.metadata.readonly.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S2",
+        "S4"
+      ],
+      "severity": "blocker",
+      "paths": [
+        "public"
+      ],
+      "watchOut": "Restricted Drive scopes are allowed only for backup & sync, productivity & education, or reporting & security apps."
+    },
+    {
+      "phase": "release",
+      "text": "Restricted scopes accessed through a server mean an annual third-party security assessment, using the App Defense Alliance's CASA framework. Google says this is why restricted verification can potentially take several weeks.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S4"
+      ],
+      "severity": "blocker",
+      "paths": [
+        "public"
+      ],
+      "watchOut": "Restricted scopes through a server need an annual CASA security assessment."
+    },
+    {
+      "phase": "release",
+      "text": "Verification needs a publicly accessible home page, a privacy policy on the same domain linked from the consent screen, and a domain you can verify ownership of in Google Search Console. Google says you would be unable to verify a domain you do not own, recommends enabling configurations that let you use your own domain, and notes that some providers offer to map their services to a subdomain of a domain you already own.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3",
+        "S8"
+      ],
+      "severity": "delay",
+      "paths": [
+        "public"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "Sensitive and restricted verification needs a written justification per scope and an unlisted YouTube demo video, in English, showing the OAuth grant with the app name and the client ID in the address bar, and each scope in use.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3"
+      ],
+      "severity": "delay",
+      "paths": [
+        "public"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "Production OAuth clients must not contain redirect URIs or JavaScript origins that only you or your team can reach. Google requires separate projects for testing and production.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S8"
+      ],
+      "severity": "delay",
+      "paths": [
+        "public"
+      ]
+    }
+  ],
+  "nextAction": {
+    "text": "Start in Testing status with yourself as a test user. Create a Google Cloud project, enable the Drive API, configure the consent screen, create a Web application OAuth client, and build the flow with only the drive.file scope. Decide on that scope before you design features: moving to a restricted scope later adds verification and a security assessment.",
+    "confidence": "inferred",
+    "sourceIds": [
+      "S1",
+      "S2",
+      "S6",
+      "S7"
+    ]
+  },
+  "agentNotes": [
+    {
+      "text": "drive.file reaches only files the user opens with the app or picks in the Google Picker, so an agent cannot search the whole Drive with it. Full-Drive search needs drive.readonly, a restricted scope.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S2"
+      ]
+    },
+    {
+      "text": "Each Google Account allows 100 refresh tokens per OAuth client; a new one silently invalidates the oldest, so do not re-run consent every session.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S10"
+      ]
+    },
+    {
+      "text": "The Drive API Standard tier never produces Cloud charges. A Scaled tier, for apps and AI agents that need higher quotas, bills usage above a daily no-charge allowance from April 1, 2027.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S12"
+      ]
+    }
+  ],
+  "agentAssessment": {
+    "researched": [
+      "Configuring the OAuth consent screen and choosing scopes",
+      "Google Drive API scope list and sensitivity categories",
+      "Sensitive and restricted scope verification requirements",
+      "OAuth 2.0 web server flow, token exchange and refresh tokens",
+      "Creating OAuth client credentials and enabling the Drive API",
+      "Google's OAuth 2.0 policy compliance guide"
+    ],
+    "counts": {
+      "verified": 39,
+      "inferred": 4,
+      "unknown": 2
+    },
+    "uncertainties": [
+      "Setup time: Google publishes no estimate, so the hands-on range is the author's inference.",
+      "The difficulty rating assumes the drive.file path and rises to Hard for restricted scopes.",
+      "Security assessment cost and duration are not stated.",
+      "Whether a general AI assistant qualifies as a \"productivity\" app for restricted scopes."
+    ],
+    "testingStatement": "Documentation only — not tested in provider portal."
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://developers.google.com/workspace/guides/configure-oauth-consent",
+      "title": "Configure the OAuth consent screen and choose scopes",
+      "isOfficial": true
+    },
+    {
+      "id": "S2",
+      "url": "https://developers.google.com/workspace/drive/api/guides/api-specific-auth",
+      "title": "Choose Google Drive API scopes",
+      "isOfficial": true
+    },
+    {
+      "id": "S3",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification",
+      "title": "Sensitive scope verification",
+      "isOfficial": true
+    },
+    {
+      "id": "S4",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/restricted-scope-verification",
+      "title": "Restricted scope verification",
+      "isOfficial": true
+    },
+    {
+      "id": "S5",
+      "url": "https://developers.google.com/identity/protocols/oauth2/web-server",
+      "title": "Using OAuth 2.0 for Web Server Applications",
+      "isOfficial": true
+    },
+    {
+      "id": "S6",
+      "url": "https://developers.google.com/workspace/guides/create-credentials",
+      "title": "Create access credentials",
+      "isOfficial": true
+    },
+    {
+      "id": "S7",
+      "url": "https://developers.google.com/workspace/guides/enable-apis",
+      "title": "Enable Google Workspace APIs",
+      "isOfficial": true
+    },
+    {
+      "id": "S8",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/policy-compliance",
+      "title": "Comply with OAuth 2.0 policies",
+      "isOfficial": true
+    },
+    {
+      "id": "S9",
+      "url": "https://support.google.com/cloud/answer/15549945",
+      "title": "Manage app audience (Google Cloud Help)",
+      "isOfficial": true
+    },
+    {
+      "id": "S10",
+      "url": "https://developers.google.com/identity/protocols/oauth2",
+      "title": "Using OAuth 2.0 to Access Google APIs",
+      "isOfficial": true
+    },
+    {
+      "id": "S11",
+      "url": "https://developers.google.com/identity/protocols/oauth2/production-readiness/overview",
+      "title": "OAuth production readiness overview",
+      "isOfficial": true
+    },
+    {
+      "id": "S12",
+      "url": "https://developers.google.com/workspace/drive/api/guides/limits",
+      "title": "Drive API usage limits",
+      "isOfficial": true
+    }
+  ],
+  "meta": {
+    "generatedAt": null,
+    "lastReviewedAt": "2026-12-05",
+    "model": null,
+    "mock": false
+  }
+}

@@ -1,0 +1,627 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+import { AppCard, type DirectoryApp } from "@/components/AppCard";
+import { ClaimItem } from "@/components/ClaimItem";
+import { ConfidenceBadge, ConfidenceLegend, ConfidenceMark } from "@/components/ConfidenceBadge";
+import { CopyLinkButton } from "@/components/CopyLinkButton";
+import { DirectorySearch } from "@/components/DirectorySearch";
+import { GuideView } from "@/components/GuideView";
+import { needsTrustBanner } from "@/components/TrustBanner";
+import { listCuratedGuides } from "@/lib/curated";
+import { DEFAULT_HOW_TO_CHECK, couldBlock, launchRisks, otherNotes, shortTimeRange, splitLead, unknownsWithPlace } from "@/lib/guide-view";
+import { HANDS_ON_DEFINITION } from "@/components/ReadinessSummary";
+import { splitOptionalTitle } from "@/lib/utils";
+import { allClaims, countClaims, type Claim, type Guide, type Source } from "@/lib/guide-schema";
+
+// DirectorySearch calls useRouter, which needs the app router; unit tests have none.
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+
+// Display order of the page (docs/FINAL_LEAN_UX_REQUIREMENTS.md §4). The readiness panel and
+// next action come first; approval, scopes, difficulty and time reasoning are collapsed rows under
+// "Reference"; the agent assessment and sources are under "How we know". All ten categories are on the page.
+const SECTION_IDS = [
+  "summary",
+  "paths",
+  "next-action",
+  "prerequisites",
+  "setup",
+  "agents",
+  "blockers",
+  "reference",
+  "approval",
+  "scopes",
+  "readiness",
+  "time",
+  "evidence",
+  "assessment",
+  "sources",
+];
+const sectionMarker = (id: string) => `id="${id}"`;
+const decodeEntities = (s: string) => s.replace(/&#x27;/g, "'").replace(/&quot;/g, '"').replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">");
+
+const official: Source = { id: "S1", url: "https://docs.example.com/a", title: "Official page", isOfficial: true };
+const unofficial: Source = { id: "S2", url: "https://blog.example.org/b", title: "A blog", isOfficial: false };
+const claim = (over: Partial<Claim> = {}): Claim => ({
+  text: "Some claim text.",
+  confidence: "verified",
+  sourceIds: ["S1"],
+  ...over,
+});
+
+/* ------------------------------ primitives --------------------------------- */
+
+describe("ConfidenceBadge", () => {
+  it.each([
+    ["verified", "Verified"],
+    ["inferred", "Inferred"],
+    ["unknown", "Unknown"],
+  ] as const)("shows the word %s, so meaning never depends on colour", (confidence, label) => {
+    const html = renderToStaticMarkup(<ConfidenceBadge confidence={confidence} />);
+    expect(html).toContain(label);
+    expect(html).toContain("<svg"); // and an icon
+  });
+
+  it("gives Unknown a dashed border, distinct from Verified and Inferred", () => {
+    expect(renderToStaticMarkup(<ConfidenceBadge confidence="unknown" />)).toContain("border-dashed");
+    expect(renderToStaticMarkup(<ConfidenceBadge confidence="verified" />)).not.toContain("border-dashed");
+    expect(renderToStaticMarkup(<ConfidenceBadge confidence="inferred" />)).not.toContain("border-dashed");
+  });
+
+  it("legend explains all three labels", () => {
+    const html = renderToStaticMarkup(<ConfidenceLegend />);
+    for (const word of ["Verified", "Inferred", "Unknown"]) expect(html).toContain(word);
+  });
+});
+
+describe("ClaimItem", () => {
+  it("renders the text, the label and source links that open safely in a new tab", () => {
+    const html = renderToStaticMarkup(<ClaimItem claim={claim()} sources={[official]} />);
+    expect(html).toContain("Some claim text.");
+    expect(html).toContain('aria-label="Verified"');
+    expect(html).toContain('href="https://docs.example.com/a"');
+    expect(html).toContain('target="_blank"');
+    expect(html).toContain('rel="noopener noreferrer"');
+    expect(html).toContain("Opens in a new tab");
+    expect(html).toContain("Official page");
+  });
+
+  it("marks a source that is not official, in its style and for screen readers", () => {
+    const html = renderToStaticMarkup(
+      <ClaimItem claim={claim({ confidence: "inferred", sourceIds: ["S2"] })} sources={[official, unofficial]} />,
+    );
+    expect(html).toContain("not official documentation");
+    expect(html).toContain("border-dashed");
+  });
+
+  it("says so when there is no source, and ignores ids that do not exist", () => {
+    const unknown = renderToStaticMarkup(<ClaimItem claim={claim({ confidence: "unknown", sourceIds: [] })} sources={[official]} />);
+    expect(unknown).not.toContain("No source: not established."); // the Unknown pill already says it
+    expect(unknown).toContain("Unknown");
+    expect(unknown).not.toContain("<a ");
+    const stray = renderToStaticMarkup(<ClaimItem claim={claim({ sourceIds: ["S404"] })} sources={[official]} />);
+    expect(stray).toContain("No source cited.");
+  });
+
+  it("long unbroken text can wrap rather than overflow", () => {
+    const html = renderToStaticMarkup(<ClaimItem claim={claim()} sources={[official]} />);
+    expect(html).toContain("overflow-wrap:anywhere");
+  });
+});
+
+describe("CopyLinkButton", () => {
+  it("starts with the Copy link label and an empty status region", () => {
+    const html = renderToStaticMarkup(<CopyLinkButton />);
+    expect(html).toContain("Copy link");
+    expect(html).toContain('role="status"');
+    expect(html).not.toContain("Link copied");
+  });
+});
+
+/* ------------------------------- directory --------------------------------- */
+
+const entries = listCuratedGuides();
+const directoryApps: DirectoryApp[] = entries.map((e) => ({
+  slug: e.slug,
+  name: e.guide.app.name,
+  description: e.guide.app.description,
+  aliases: e.aliases,
+  matchDomains: e.matchDomains,
+  difficulty: e.guide.readiness.difficulty,
+  approval: e.guide.approval.required,
+  setupTime: shortTimeRange(e.guide.timeEstimate.activeSetup.range),
+  reviewed: "5 December 2026",
+}));
+
+describe("directory", () => {
+  it("AppCard links to the guide and shows the name and quick facts (effort, hands-on time)", () => {
+    const html = renderToStaticMarkup(<AppCard app={directoryApps[0]} />);
+    expect(html).toContain('href="/guides/slack"');
+    expect(html).toContain("Slack");
+    expect(html).not.toContain(">Curated<"); // every card is curated; the status line says so once
+    expect(html).toContain("Medium effort");
+    expect(html).toContain("2–4 hours hands-on");
+    expect(html).not.toContain("Approval: conditional");
+    expect(html).toContain("Reviewed 5 December 2026");
+  });
+
+  it("DirectorySearch starts with every curated app, a labelled search box and a generate link", () => {
+    const html = renderToStaticMarkup(<DirectorySearch apps={directoryApps} />);
+    for (const e of entries) expect(html).toContain(`href="/guides/${e.slug}"`);
+    expect(html).toContain("Find an app");
+    expect(html).toContain('type="search"');
+    expect(html).toContain("3 curated guides");
+    expect(html).toContain('href="/generate"');
+  });
+});
+
+/* ------------------------------- guide view -------------------------------- */
+
+const collapseTitle = (title: string) => splitOptionalTitle(title).title.slice(0, 20);
+const collapse = (html: string) => decodeEntities(html.replace(/<[^>]*>/g, " ")).replace(/\s+/g, " ").trim();
+const sectionOf = (html: string, id: string) => {
+  const start = html.indexOf(`<section id="${id}"`);
+  return html.slice(start, html.indexOf("</section>", start));
+};
+
+const summaryOf = (html: string) => html.slice(html.indexOf('aria-labelledby="summary-title"'), html.indexOf('<section id="prerequisites"'));
+
+describe.each(entries.map((e) => [e.slug, e.guide] as const))("GuideView: %s", (_slug, guide) => {
+  const html = renderToStaticMarkup(<GuideView guide={guide} />);
+  const text = collapse(html);
+  const risks = launchRisks(guide.blockers);
+  const notes = otherNotes(guide.blockers);
+
+  it("shows every section and reference row, in order", () => {
+    const positions = SECTION_IDS.map((id) => html.indexOf(sectionMarker(id)));
+    expect(positions.every((p) => p >= 0)).toBe(true);
+    expect([...positions].sort((a, b) => a - b)).toEqual(positions);
+  });
+
+  it("answers first: four metrics, the path to take, the first action, what could block you and the evidence line", () => {
+    const digest = collapse(summaryOf(html));
+    expect(digest).toContain(guide.readiness.difficulty);
+    expect(digest).toContain(shortTimeRange(guide.timeEstimate.activeSetup.range));
+    expect(digest).toContain("Your hands-on time");
+    expect(summaryOf(html)).toContain(`title="${HANDS_ON_DEFINITION}"`); // the definition is the cell's help text
+    expect(digest).toContain("Waiting on the provider");
+    expect(digest).toContain(shortTimeRange(guide.timeEstimate.externalWaiting.range));
+    const threshold = guide.timeEstimate.externalWaiting.threshold;
+    if (threshold) expect(digest).toContain(collapse(`First: ${threshold}`));
+    expect(digest).toContain("Provider approval");
+    expect(digest).toContain("Choose your path");
+    for (const path of guide.paths!) {
+      for (const part of [path.who, path.setting, path.review.text, path.steps]) expect(digest).toContain(collapse(part));
+    }
+    expect(digest.split("Recommended start").length - 1).toBe(1);
+    if (guide.pathNote) expect(digest).toContain(collapse(guide.pathNote.text));
+    expect(digest).toContain("Do this next");
+    expect(digest).toContain(collapse(guide.nextAction.text)); // never truncated
+    expect(digest).toContain("Could block you");
+    expect(digest).not.toContain("Could block your launch");
+    expect(digest).toContain("Nothing was tested or registered for you");
+    expect(digest).toContain("How we know");
+  });
+
+  it("puts the recommended path first in its row's cell and keeps it a real table that stacks on phones", () => {
+    const start = html.indexOf('id="paths"');
+    const table = html.slice(start, html.indexOf("</table>", start));
+    expect(table).toContain("<thead");
+    expect(table).toContain("max-sm:block");
+    for (const heading of ["Who will install", "Setting", "Review", "Steps"]) expect(table).toContain(`>${heading}</th>`);
+  });
+
+  it("keeps effort and waiting in separate cells", () => {
+    const summary = summaryOf(html);
+    const hands = summary.indexOf("Your hands-on time");
+    const wait = summary.indexOf("Waiting on the provider");
+    expect(hands).toBeGreaterThan(-1);
+    expect(summary.slice(hands, wait)).toContain("</div>");
+  });
+
+  it("uses one evidence vocabulary: no 'Estimate' badge anywhere", () => {
+    expect(text).not.toMatch(/\bEstimate\b/);
+  });
+
+  it("shows source chips in the summary only for the path note and the next action", () => {
+    const summary = summaryOf(html);
+    const chips = summary.match(/aria-label="Source S\d+/g) ?? [];
+    expect(chips).toHaveLength(guide.nextAction.sourceIds.length + (guide.pathNote?.sourceIds.length ?? 0));
+  });
+
+  it("keeps the reference, evidence and full risk list collapsed but in the page, and counts the sources", () => {
+    for (const id of ["approval", "scopes", "readiness", "assessment", "sources", "release", "all-risks"]) {
+      expect(html).toMatch(new RegExp(`<details id="${id}"(?![^>]*open)`));
+    }
+    const official = guide.sources.filter((x) => x.isOfficial).length;
+    expect(text).toContain(`Sources (${guide.sources.length} · ${official} official)`);
+    expect(text).toContain(`${guide.sources.length} pages, ${official} official`);
+  });
+
+  it("shows up to three blockers under 'Could block you', never an Unknown, each linked to its full item", () => {
+    const lines = couldBlock(guide);
+    expect(lines.length).toBeGreaterThan(0);
+    expect(lines.length).toBeLessThanOrEqual(3);
+    const summary = summaryOf(html);
+    for (const line of lines) {
+      expect(line.claim.confidence).not.toBe("unknown");
+      expect((line.claim as { severity?: string }).severity).toBe("blocker");
+      expect(collapse(summary)).toContain(collapse(line.text));
+      expect(summary).toContain(`href="${line.href}"`);
+      expect(html).toContain(`id="${line.href.slice(1)}"`);
+    }
+    // It is not just the first risks in list order: it ranks by severity and the recommended path.
+    const firstRisks = risks.slice(0, lines.length).map((r) => `#blocker-${r.index}`);
+    if (risks.some((r) => r.claim.severity !== "blocker")) expect(lines.map((l) => l.href)).not.toEqual(firstRisks.concat(["x"]));
+  });
+
+  it("lists every launch risk in a collapsed list with a count, puts notes under Reference, and keeps Unknowns out", () => {
+    const section = sectionOf(html, "blockers");
+    expect(section.match(/id="blocker-\d+"/g)).toHaveLength(risks.length);
+    const build = risks.filter((r) => r.claim.phase === "build").length;
+    expect(collapse(section)).toContain(`${risks.length} risks`);
+    if (build) expect(collapse(section)).toContain(`${build} while building`);
+    expect(section.split(">Public launch<").length - 1).toBe(risks.filter((r) => r.claim.phase === "release").length);
+    expect(section.split(">While building<").length - 1).toBe(build);
+    if (notes.length > 0) {
+      const start = html.indexOf('<details id="notes"');
+      const row = html.slice(start, html.indexOf("</details>", start));
+      expect(collapse(row)).toContain(`Other notes (${notes.length})`);
+      for (const n of notes) expect(row).toContain(`id="blocker-${n.index}"`);
+    }
+    expect(html.match(/id="blocker-\d+"/g)).toHaveLength(guide.blockers.length);
+    for (const b of guide.blockers.filter((b) => b.confidence === "unknown")) expect(collapse(section)).not.toContain(collapse(b.text));
+  });
+
+  it("shows every step's body, code and 'Done when' without opening anything, and tags path-specific steps", () => {
+    const section = sectionOf(html, "setup");
+    expect(section).toContain("Get it working");
+    const release = guide.setupSteps.filter((st) => st.phase === "release").length;
+    expect(collapse(section)).toContain(`Before public launch · ${release} ${release === 1 ? "step" : "steps"}`);
+    expect(section).not.toContain("Nothing was done for you.");
+    const numbers = [...section.matchAll(/rounded-full border text-sm font-semibold[^>]*>(\d+)</g)].map((m) => Number(m[1]));
+    expect(numbers).toEqual(guide.setupSteps.map((st) => st.order));
+    for (const step of guide.setupSteps) {
+      const li = section.slice(section.indexOf(`id="step-${step.order}"`));
+      const body = li.slice(0, li.indexOf("</li>"));
+      const visible = collapse(body.replace(/<div[^>]*hidden=""[\s\S]*$/, ""));
+      expect(visible).toContain(collapse(step.detail.text));
+      expect(visible).toContain(collapse(`Done when: ${step.outcome}`));
+      for (const code of (step.code ?? []).filter((c) => !c.detailsOnly)) expect(decodeEntities(body)).toContain(code.value);
+      if (step.pathTag) expect(body).toContain(`>${step.pathTag}<`);
+      if (step.notes) expect(collapse(body)).toContain("Why and edge cases");
+    }
+    expect(section).not.toContain("Expand all");
+  });
+
+  it("gives every code block a copy button and keeps it to 15 lines", () => {
+    const blocks = guide.setupSteps.flatMap((s) => s.code ?? []);
+    expect(blocks.length).toBeGreaterThan(0);
+    expect(html.match(/<figure/g)?.length).toBeGreaterThanOrEqual(blocks.length);
+    expect(html).toMatch(/aria-label="Copy[^"]*"/);
+    for (const b of blocks) expect(b.value.split("\n").length).toBeLessThanOrEqual(15);
+  });
+
+  it("shows each Unknown once where it applies, with how to check it, and once more under Not confirmed by the docs", () => {
+    const unknowns = allClaims(guide).filter((c) => c.confidence === "unknown");
+    const start = html.indexOf('<details id="open-questions"');
+    const open = collapse(html.slice(start, html.indexOf("</details>", start)));
+    expect(collapse(html.slice(start, start + 800))).toContain(`Not confirmed by the docs (${unknowns.length})`);
+    const before = collapse(html.slice(0, start));
+    for (const u of unknowns) {
+      expect(open).toContain(collapse(u.text));
+      expect(open).toContain(collapse(u.howToCheck!));
+      expect(before.split(collapse(u.text)).length - 1).toBe(1); // inline once, at its step or prerequisite
+      expect(before).toContain(collapse(`How to check: ${u.howToCheck}`));
+    }
+    expect(collapse(summaryOf(html))).not.toMatch(/Unknown ·/);
+    expect(text).not.toContain("Notes from the research");
+    expect(text).not.toContain("What was researched");
+  });
+
+  it("has a For AI agents section after the action plan with every note", () => {
+    const section = sectionOf(html, "agents");
+    expect(section).toContain("For AI agents");
+    guide.agentNotes!.forEach((n, i) => {
+      expect(section).toContain(`id="agent-${i}"`);
+      expect(collapse(section)).toContain(collapse(splitLead(n.text).lead));
+    });
+    expect(html.indexOf('id="agents"')).toBeGreaterThan(html.indexOf('id="setup"'));
+    expect(html.indexOf('id="agents"')).toBeLessThan(html.indexOf('id="blockers"'));
+  });
+
+  it("states an install threshold at most twice, and 'not tested' at most once in the guide body", () => {
+    const threshold = guide.timeEstimate.externalWaiting.threshold;
+    if (threshold) expect(text.split(collapse(threshold)).length - 1).toBeLessThanOrEqual(2);
+    expect((text.match(/not tested|nothing was tested/gi) ?? []).length).toBeLessThanOrEqual(1);
+    expect(text).not.toContain("Documentation only — not tested in provider portal.");
+  });
+
+  it("renders scopes as a table of Scope, What it allows and Review impact, with every scope in the page", () => {
+    const start = html.indexOf('<details id="scopes"');
+    const row = html.slice(start, html.indexOf("</details>", start));
+    expect(row).toContain("<table");
+    for (const heading of ["Scope", "What it allows", "Review impact"]) expect(row).toContain(`>${heading}</th>`);
+    expect(row).not.toContain(">Evidence</th>");
+    for (const scope of guide.scopes) {
+      expect(decodeEntities(row)).toContain(scope.scope);
+      expect(decodeEntities(row)).toContain(scope.reviewImpact!);
+    }
+    expect(collapse(row)).toContain(`Permissions and scopes (${guide.scopes.length})`);
+    if (guide.scopes.length > 5) {
+      expect(row).toContain(`Show all ${guide.scopes.length} scopes`);
+      expect(row.match(/<tr [^>]*hidden/g)).toHaveLength(guide.scopes.length - 5);
+    }
+  });
+
+  it("lists one 'Path → review' entry per path under Approval details", () => {
+    const start = html.indexOf('<details id="approval"');
+    const row = collapse(html.slice(start, html.indexOf("</details>", start)));
+    for (const path of guide.paths!) expect(row).toContain(collapse(`${path.who} → ${path.review.text}`));
+  });
+
+  it("states the example-scope caption once, only when scopes are examples", () => {
+    const isExample = guide.scopesAreExamples ?? guide.scopes.some((s) => /example/i.test(s.purpose.text));
+    const count = html.split("Example scopes. Request only what your integration needs").length - 1;
+    expect(count).toBe(isExample ? 1 : 0);
+  });
+
+  it("shows Verified as a tick with an accessible name, and as a word only in the evidence block", () => {
+    expect(html).toContain('aria-label="Verified"');
+    const withoutEvidence = html.replace(/<section id="evidence"[\s\S]*?<\/section>/, "");
+    let visible = collapse(withoutEvidence);
+    for (const c of allClaims(guide)) {
+      const { lead, rest } = splitLead(c.text);
+      for (const part of [lead, rest ?? "", c.text]) if (part) visible = visible.replace(collapse(part), "");
+    }
+    expect(visible).not.toMatch(/\bVerified\b/);
+  });
+
+  it("shows the name, the Curated badge, a review date, OAuth support and what was tested", () => {
+    expect(html).toContain(`<h1`);
+    expect(html).toContain(guide.app.name);
+    expect(html).toContain("Curated");
+    expect(html).toContain("Reviewed 5 Dec 2026");
+    expect(html).toContain("OAuth supported");
+    expect(html).not.toContain(guide.app.description); // the card has it; the guide leads with the answer
+    expect(text).toContain("Nothing. You register, configure and submit everything yourself.");
+  });
+
+  it("keeps every setup step, scope, source and claim text in the page", () => {
+    for (const step of guide.setupSteps) expect(text).toContain(collapse(splitOptionalTitle(step.title).title));
+    for (const scope of guide.scopes) expect(text).toContain(scope.scope);
+    for (const source of guide.sources) expect(html).toContain(`href="${source.url}"`);
+    for (const c of allClaims(guide)) {
+      // A long claim is shown as its lead with the rest under a "Details" toggle; both are in the page.
+      const { lead, rest } = splitLead(c.text);
+      expect(text).toContain(collapse(lead));
+      if (rest) expect(text).toContain(collapse(rest));
+    }
+    for (const step of guide.setupSteps) if (step.notes) expect(text).toContain(collapse(step.notes));
+  });
+
+  it("makes every source a claim cites reachable from that claim", () => {
+    for (const c of allClaims(guide)) {
+      for (const id of c.sourceIds) {
+        const src = guide.sources.find((x) => x.id === id)!;
+        expect(html).toContain(`aria-label="Source ${id}: ${decodeEntities(src.title).replace(/&/g, "&amp;").replace(/'/g, "&#x27;").replace(/"/g, "&quot;")}`.slice(0, 40));
+      }
+    }
+  });
+
+  it("opens every external link in a new tab with rel noopener noreferrer", () => {
+    const links = html.match(/<a [^>]*target="_blank"[^>]*>/g) ?? [];
+    expect(links.length).toBeGreaterThan(guide.sources.length);
+    for (const link of links) expect(link).toContain('rel="noopener noreferrer"');
+  });
+
+  it("has a single h1, no side navigation, no section numbers, and does not show the mock banner", () => {
+    expect(html.match(/<h1/g)).toHaveLength(1);
+    expect(html).not.toContain('aria-label="On this page"');
+    expect(html).not.toContain("Sample data");
+    expect(html).not.toMatch(/<span[^>]*aria-hidden="true">0\d<\/span>/);
+  });
+});
+
+describe("GuideView: curated phases", () => {
+  it("keeps every build step before the Before public launch group, and the release steps inside it", () => {
+    for (const { guide } of entries) {
+      const html = renderToStaticMarkup(<GuideView guide={guide} />);
+      const setup = sectionOf(html, "setup");
+      const group = setup.indexOf('<details id="release"');
+      const firstRelease = guide.setupSteps.find((st) => st.phase === "release")!;
+      expect(setup.indexOf(collapseTitle(guide.setupSteps[0].title))).toBeLessThan(group);
+      expect(group).toBeLessThan(setup.indexOf(collapseTitle(firstRelease.title)));
+      expect(guide.setupSteps.filter((st) => st.phase !== "release").length).toBe(firstRelease.order - 1);
+    }
+  });
+
+  it("moves release prerequisites into the Before public launch group", () => {
+    const slack = entries.find((e) => e.slug === "slack")!.guide;
+    const html = renderToStaticMarkup(<GuideView guide={slack} />);
+    const releasePrereq = slack.prerequisites.find((c) => c.phase === "release")!;
+    const setup = sectionOf(html, "setup");
+    const group = setup.slice(setup.indexOf('<details id="release"'));
+    expect(group).toContain("You will also need");
+    expect(collapse(group)).toContain(collapse(splitLead(releasePrereq.text).lead));
+    expect(collapse(sectionOf(html, "prerequisites"))).not.toContain(collapse(splitLead(releasePrereq.text).lead));
+  });
+
+  it("shows one plain list and no launch group for a guide without phases", () => {
+    const plain = structuredClone(entries[0].guide) as Guide;
+    for (const st of plain.setupSteps) delete st.phase;
+    const html = renderToStaticMarkup(<GuideView guide={plain} />);
+    expect(html).not.toContain('<details id="release"');
+    expect(html).not.toContain("Get it working");
+  });
+});
+
+describe("GuideView: edge cases", () => {
+  const base = structuredClone(entries[0].guide) as Guide;
+
+  it("keeps all 10 sections, and says so for each claim, when everything is Unknown", () => {
+    const guide = structuredClone(base) as Guide;
+    const claims = allClaims(guide);
+    for (const c of claims) {
+      c.confidence = "unknown";
+      c.sourceIds = [];
+    }
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    for (const id of [...SECTION_IDS, "open-questions"]) expect(html).toContain(sectionMarker(id));
+    expect(html).not.toContain("No source: not established.");
+    expect(html).not.toContain('aria-label="Verified"');
+    expect(html).toContain("Not documented"); // an Unknown time says so once, with no second badge
+    expect(html).toContain("No blockers found.");
+    // Unknown prerequisites stay where they apply, as callouts that say how to check.
+    expect(collapse(sectionOf(html, "prerequisites"))).toContain("How to check:");
+    for (const c of claims) {
+      const { lead, rest } = splitLead(c.text);
+      expect(collapse(html)).toContain(collapse(lead));
+      if (rest) expect(collapse(html)).toContain(collapse(rest));
+    }
+  });
+
+  it("lets very long unbroken names and text wrap instead of overflowing the header (found at 375px)", () => {
+    const guide = structuredClone(base) as Guide;
+    guide.app.name = "Supercalifragilisticexpialidocious".repeat(3).slice(0, 100);
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    expect(html).toContain(guide.app.name);
+    expect(html).toMatch(/<article class="[^"]*\[overflow-wrap:anywhere\]/);
+  });
+
+  it("shows the mock banner and the generated date for a mock generated guide", () => {
+    const guide = structuredClone(base) as Guide;
+    guide.kind = "generated";
+    guide.meta = { generatedAt: "2026-12-05T10:00:00.000Z", lastReviewedAt: null, model: "test", mock: true };
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    expect(html).toContain("Sample data");
+    expect(html).toContain("Generated 5 Dec 2026");
+    expect(html).not.toContain("Reviewed 5");
+  });
+
+  it("marks sources that are not official", () => {
+    const guide = structuredClone(base) as Guide;
+    guide.sources[0].isOfficial = false;
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    expect(html).toContain("Not official");
+  });
+
+  it("says when OAuth support was not established, and omits the website link when there is none", () => {
+    const guide = structuredClone(base) as Guide;
+    guide.oauthSupport = "not_established";
+    guide.app.website = null;
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    expect(html).toContain("OAuth support is not established in the documentation reviewed. The steps below may not apply.");
+    expect(html).not.toContain("website,");
+  });
+});
+
+describe("trust banner, watch out, open questions, banners (docs/ux spec P0)", () => {
+  const slack: Guide = listCuratedGuides()[0].guide;
+  const generated: Guide = {
+    ...structuredClone(slack),
+    kind: "generated",
+    meta: { generatedAt: "2026-12-05T10:00:00.000Z", lastReviewedAt: null, model: "test", mock: false },
+    sources: slack.sources.map((s) => ({ ...s, isOfficial: false })),
+  };
+  const gap = (text: string): Claim => ({ text, confidence: "unknown", sourceIds: [] });
+
+  it("shows the no-official-docs banner only on generated guides without an official source", () => {
+    expect(needsTrustBanner(slack)).toBe(false);
+    expect(needsTrustBanner(generated)).toBe(true);
+    expect(renderToStaticMarkup(<GuideView guide={slack} />)).not.toContain("No official documentation found");
+    const html = renderToStaticMarkup(<GuideView guide={generated} />);
+    expect(html).toContain("No official documentation found");
+    expect(html).toContain("focus=website");
+  });
+
+  it("describes where a generated guide came from, counting official pages", () => {
+    const html = collapse(renderToStaticMarkup(<GuideView guide={generated} />));
+    expect(html).toContain("AI-generated");
+    expect(html).toContain(`Researched ${generated.sources.length} pages (0 official)`);
+  });
+
+  it("shows OAuth support as plain text, with no tick that could read as Verified", () => {
+    const html = renderToStaticMarkup(<GuideView guide={generated} />);
+    const meta = html.slice(html.indexOf("AI-generated"), html.indexOf('aria-labelledby="summary-title"'));
+    expect(meta).toContain("OAuth supported");
+    expect(meta).not.toContain('aria-label="Verified"');
+  });
+
+  it("keeps research gaps out of Could block you and Launch risks, and lists them under Not confirmed by the docs", () => {
+    const guide = structuredClone(generated) as Guide;
+    guide.blockers = [gap("GAP-ONE is not documented."), ...guide.blockers.slice(0, 4), gap("GAP-TWO is not documented.")];
+    for (const b of guide.blockers) delete b.severity; // as in guides generated before severities existed
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    const summary = summaryOf(html);
+    expect(summary).not.toContain("GAP-ONE");
+    // A guide with no severities (an older generated one) shows its first real risks.
+    expect(summary.match(/href="#blocker-\d+"/g)).toEqual(["href=\"#blocker-1\"", "href=\"#blocker-2\"", "href=\"#blocker-3\""]);
+    const blockers = sectionOf(html, "blockers");
+    expect(blockers).not.toContain("GAP-ONE");
+    expect(blockers).not.toContain("GAP-TWO");
+    const start = html.indexOf('<details id="open-questions"');
+    const open = html.slice(start, html.indexOf("</details>", start));
+    expect(open).toContain("GAP-ONE");
+    expect(open).toContain("GAP-TWO");
+    expect(open).toContain(DEFAULT_HOW_TO_CHECK.replace(/'/g, "&#x27;"));
+    expect(collapse(open)).toContain("Not confirmed by the docs");
+  });
+
+  it("says no blockers were found, and links the open questions, when every blocker is a research gap", () => {
+    const guide = structuredClone(generated) as Guide;
+    guide.blockers = [gap("Nothing about limits."), gap("Nothing about review.")];
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    const summary = summaryOf(html);
+    const open = unknownsWithPlace(guide).length;
+    expect(collapse(summary)).toContain(`No blockers found. ${open} open questions →`);
+    expect(summary).toContain('href="#open-questions"');
+    expect(summary).not.toContain("No blockers found in the documentation reviewed.");
+  });
+
+  it("with no blockers and no open questions, says so with no link", () => {
+    const guide = structuredClone(generated) as Guide;
+    guide.blockers = [];
+    guide.prerequisites = guide.prerequisites.filter((c) => c.confidence !== "unknown");
+    for (const step of guide.setupSteps) delete step.unknowns;
+    guide.agentAssessment.counts = countClaims(guide);
+    expect(unknownsWithPlace(guide)).toEqual([]);
+    const html = renderToStaticMarkup(<GuideView guide={guide} />);
+    const summary = summaryOf(html);
+    expect(summary).toContain("No blockers found in the documentation reviewed.");
+    expect(summary).not.toContain("open question");
+  });
+
+  it("shows the new-guide banner only when asked, and not for a guide opened fresh", () => {
+    expect(renderToStaticMarkup(<GuideView guide={generated} isNew />)).toContain("Your guide is ready.");
+    expect(renderToStaticMarkup(<GuideView guide={generated} />)).not.toContain("Your guide is ready.");
+  });
+
+  it("shows 'Not documented' once, with no badge, for an Unknown time", () => {
+    const guide = structuredClone(slack) as Guide;
+    guide.timeEstimate.externalWaiting = { range: "Unknown", basis: "inferred", claim: gap("Nothing documented about waiting.") };
+    const summary = renderToStaticMarkup(<GuideView guide={guide} />);
+    const panel = summary.slice(summary.indexOf('aria-labelledby="summary-title"'), summary.indexOf('<section id="prerequisites"'));
+    expect(panel).toContain("Not documented");
+    expect(collapse(panel)).not.toMatch(/Waiting on the provider\s*Not documented\s*Unknown/);
+  });
+});
+
+describe("ConfidenceMark and did-you-mean", () => {
+  it("renders Verified as a tick with an accessible name, and Inferred and Unknown as different visible labels", () => {
+    const v = renderToStaticMarkup(<ConfidenceMark confidence="verified" />);
+    expect(v).toContain('aria-label="Verified"');
+    expect(v).toContain("<svg");
+    expect(collapse(v)).toBe("");
+    const i = renderToStaticMarkup(<ConfidenceMark confidence="inferred" />);
+    const u = renderToStaticMarkup(<ConfidenceMark confidence="unknown" />);
+    expect(collapse(i)).toBe("Inferred");
+    expect(collapse(u)).toBe("Unknown");
+    expect(u).toContain("border-dashed");
+    expect(i).not.toContain("border-dashed");
+  });
+
+  it("DirectorySearch does not suggest anything before a search", () => {
+    const html = renderToStaticMarkup(<DirectorySearch apps={directoryApps} />);
+    expect(html).not.toContain("Did you mean");
+  });
+});

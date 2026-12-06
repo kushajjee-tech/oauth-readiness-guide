@@ -1,0 +1,276 @@
+{
+  "_comment": "Mock-mode fixture. NOT real research: every source URL is on a reserved .example domain. {{name}} and {{label}} are filled in from the user's input. It deliberately includes a made-up source id (S9) and a Verified claim that cites only a non-official source, so the real verification code visibly corrects them.",
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://developers.{{label}}.example/docs/oauth/overview",
+      "title": "{{name}} developer docs: OAuth overview (sample)",
+      "excerpt": "Sample excerpt."
+    },
+    {
+      "id": "S2",
+      "url": "https://developers.{{label}}.example/docs/oauth/scopes",
+      "title": "{{name}} developer docs: scopes (sample)",
+      "excerpt": "Sample excerpt."
+    },
+    {
+      "id": "S3",
+      "url": "https://community-notes.example/{{label}}-oauth-tips",
+      "title": "Community notes: {{name}} OAuth tips (sample)",
+      "excerpt": "Sample excerpt."
+    }
+  ],
+  "output": {
+    "app": {
+      "name": "{{name}}",
+      "description": "Sample guide for {{name}}, produced in mock mode to exercise the generation journey without calling any paid API. Its content is placeholder text, not research."
+    },
+    "oauthSupport": "supported",
+    "paths": [
+      {
+        "id": "own",
+        "who": "Sample: only my own account",
+        "setting": "Sample: private app",
+        "review": {
+          "text": "Sample: none described.",
+          "confidence": "inferred",
+          "sourceIds": [
+            "S1"
+          ],
+          "howToCheck": ""
+        },
+        "steps": "1–3",
+        "recommended": true
+      },
+      {
+        "id": "public",
+        "who": "Sample: any customer",
+        "setting": "Sample: public listing",
+        "review": {
+          "text": "Sample: review before listing.",
+          "confidence": "inferred",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": ""
+        },
+        "steps": "All",
+        "recommended": false
+      }
+    ],
+    "pathNote": null,
+    "readiness": {
+      "difficulty": "Medium",
+      "rationale": {
+        "text": "Sample: setup needs a developer account, an app registration and a one-time consent flow, which is typical for a medium-difficulty integration.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1"
+        ],
+        "howToCheck": ""
+      }
+    },
+    "timeEstimate": {
+      "activeSetup": {
+        "range": "1–2 hours",
+        "basis": "documented",
+        "claim": {
+          "text": "Sample: the overview page describes registration and the first token exchange as a short task.",
+          "confidence": "verified",
+          "sourceIds": [
+            "S1"
+          ],
+          "howToCheck": ""
+        },
+        "threshold": ""
+      },
+      "externalWaiting": {
+        "range": "A few days",
+        "basis": "documented",
+        "claim": {
+          "text": "Sample: a community note reports a review wait of a few days, but no official page states it.",
+          "confidence": "verified",
+          "sourceIds": [
+            "S3"
+          ],
+          "howToCheck": ""
+        },
+        "threshold": "Sample: a few active installs"
+      }
+    },
+    "prerequisites": [
+      {
+        "text": "Sample: a developer account with the provider.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1"
+        ],
+        "phase": "build",
+        "code": [],
+        "howToCheck": ""
+      },
+      {
+        "text": "Sample: a public HTTPS redirect URL you control.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1",
+          "S9"
+        ],
+        "phase": "build",
+        "code": [],
+        "howToCheck": ""
+      }
+    ],
+    "setupSteps": [
+      {
+        "order": 2,
+        "title": "Configure redirect URL and scopes",
+        "detail": {
+          "text": "Sample: add your redirect URL and select the scopes your integration needs.",
+          "confidence": "verified",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": ""
+        },
+        "phase": "build",
+        "outcome": "Sample: the redirect URL and scopes are saved.",
+        "notes": "",
+        "code": [
+          {
+            "label": "",
+            "value": "Sample: https://developers.example/oauth/authorize?client_id=…",
+            "lang": "text"
+          }
+        ],
+        "paths": [],
+        "pathTag": "",
+        "unknowns": []
+      },
+      {
+        "order": 1,
+        "title": "Register an application",
+        "detail": {
+          "text": "Sample: create an app in the provider's developer portal and note its client ID and secret.",
+          "confidence": "verified",
+          "sourceIds": [
+            "S1"
+          ],
+          "howToCheck": ""
+        },
+        "phase": "build",
+        "outcome": "Sample: the client ID and secret are shown.",
+        "notes": "",
+        "code": [],
+        "paths": [],
+        "pathTag": "",
+        "unknowns": []
+      },
+      {
+        "order": 3,
+        "title": "Run the consent flow",
+        "detail": {
+          "text": "Sample: send a test user through the authorization screen and exchange the code for tokens.",
+          "confidence": "inferred",
+          "sourceIds": [
+            "S1"
+          ],
+          "howToCheck": ""
+        },
+        "phase": "build",
+        "outcome": "Sample: the response contains an access token.",
+        "notes": "",
+        "code": [],
+        "paths": [],
+        "pathTag": "",
+        "unknowns": []
+      }
+    ],
+    "scopes": [
+      {
+        "scope": "read",
+        "purpose": {
+          "text": "Sample: read-only access to the user's data.",
+          "confidence": "verified",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": ""
+        },
+        "reviewImpact": "none"
+      },
+      {
+        "scope": "write",
+        "purpose": {
+          "text": "Sample: permission to create and change data on the user's behalf.",
+          "confidence": "inferred",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": ""
+        },
+        "reviewImpact": "sensitive review"
+      }
+    ],
+    "approval": {
+      "required": "conditional",
+      "summary": {
+        "text": "Sample: apps that request write access may need a review before public release.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S2"
+        ],
+        "howToCheck": ""
+      },
+      "triggers": [
+        {
+          "text": "Sample: requesting write scopes or listing in a public directory.",
+          "confidence": "inferred",
+          "sourceIds": [
+            "S2"
+          ],
+          "howToCheck": ""
+        }
+      ]
+    },
+    "blockers": [
+      {
+        "text": "Sample: the review process and its duration are not described in the pages retrieved.",
+        "confidence": "unknown",
+        "sourceIds": [],
+        "phase": "release",
+        "severity": "delay",
+        "paths": [],
+        "watchOut": "",
+        "howToCheck": "Sample: check the provider's review documentation."
+      }
+    ],
+    "nextAction": {
+      "text": "Sample: register a test application and confirm the scopes you need before planning for review.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S1"
+      ],
+      "howToCheck": ""
+    },
+    "agentNotes": [
+      {
+        "text": "Sample: access tokens expire and need refreshing.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1"
+        ],
+        "howToCheck": "",
+        "severity": "note"
+      }
+    ],
+    "agentAssessment": {
+      "researched": [
+        "Sample developer documentation (mock sources, not real pages)"
+      ],
+      "uncertainties": [
+        "This is mock data and says nothing about the real provider."
+      ]
+    }
+  }
+}

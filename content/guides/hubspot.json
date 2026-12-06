@@ -1,0 +1,768 @@
+{
+  "schemaVersion": 1,
+  "kind": "curated",
+  "app": {
+    "name": "HubSpot",
+    "description": "CRM and marketing platform. Apps connect to HubSpot accounts through an OAuth 2.0 authorization code flow, with apps built and deployed on HubSpot's developer platform.",
+    "website": "https://www.hubspot.com",
+    "officialDomains": [
+      "hubspot.com"
+    ]
+  },
+  "oauthSupport": "supported",
+  "paths": [
+    {
+      "id": "own",
+      "who": "Only my own HubSpot account",
+      "setting": "Private distribution, OAuth",
+      "review": {
+        "text": "None described.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S6"
+        ]
+      },
+      "steps": "1–10",
+      "recommended": true
+    },
+    {
+      "id": "known",
+      "who": "Up to 10 known customer accounts",
+      "setting": "Private distribution, OAuth, allowlist",
+      "review": {
+        "text": "None described.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S6"
+        ]
+      },
+      "steps": "1–10, then allowlist",
+      "recommended": false
+    },
+    {
+      "id": "marketplace",
+      "who": "Any HubSpot customer",
+      "setting": "Marketplace distribution",
+      "review": {
+        "text": "AUP before any non-test install; 25-install cap until listed; listing review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6",
+          "S9",
+          "S18"
+        ]
+      },
+      "steps": "All, plus Before public launch",
+      "recommended": false
+    }
+  ],
+  "pathNote": {
+    "text": "You can switch a private app to Marketplace distribution later without interrupting existing installs.",
+    "confidence": "verified",
+    "sourceIds": [
+      "S18"
+    ]
+  },
+  "scopesAreExamples": true,
+  "readiness": {
+    "difficulty": "Medium",
+    "rationale": {
+      "text": "Building and installing an OAuth app in a developer test account takes a CLI-driven project, a hosted OAuth backend and a first token exchange, which is moderate work. Reaching other customers adds a limit of 25 installs until the app is listed, and listing needs active installs first and a manual HubSpot review. The rating is the author's judgment of those documented requirements.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S3",
+        "S4",
+        "S6",
+        "S9"
+      ]
+    }
+  },
+  "timeEstimate": {
+    "activeSetup": {
+      "range": "About 2–4 hours (CLI, test account, OAuth backend, project, test install, first API call)",
+      "basis": "inferred",
+      "claim": {
+        "text": "HubSpot publishes no setup-time estimate. The range covers going from zero to a first successful API call with a user-authorized token in a developer test account: installing the CLI, running HubSpot's Node.js OAuth quickstart as the backend, creating and uploading the project, installing it and exchanging the code.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S2",
+          "S4",
+          "S19"
+        ]
+      }
+    },
+    "externalWaiting": {
+      "range": "Up to 10 business days to first review (Marketplace listing only; whole process up to 60 days after feedback)",
+      "basis": "documented",
+      "threshold": "3 active installs in unaffiliated production accounts (activity in the last 30 days)",
+      "claim": {
+        "text": "HubSpot's listing requirements page says the Ecosystem Quality team completes an initial review within 10 business days, and that the entire review and feedback process should take no more than 60 days from the time feedback is shared.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9"
+        ]
+      }
+    }
+  },
+  "prerequisites": [
+    {
+      "phase": "build",
+      "text": "A HubSpot account, free or paid, with access to Development, where apps and test accounts live.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S4",
+        "S15"
+      ]
+    },
+    {
+      "phase": "build",
+      "text": "Somewhere to run an OAuth backend that stores tokens per installing account; step 2 runs HubSpot's quickstart locally.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3",
+        "S2",
+        "S19"
+      ]
+    },
+    {
+      "text": "A Super Admin to install the app; every page that names who can install lists them.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S6"
+      ],
+      "phase": "build"
+    },
+    {
+      "text": "Whether a non-Super Admin with Marketplace access can install is documented inconsistently.",
+      "confidence": "unknown",
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S6"
+      ],
+      "phase": "build",
+      "howToCheck": "Install as a non-Super Admin who has Marketplace access; if it fails, use a Super Admin."
+    },
+    {
+      "phase": "release",
+      "text": "For a Marketplace listing: a Super Admin to submit the listing, and agreement to HubSpot's Technology Partner Program Agreement.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S9",
+        "S10"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "The steps and approval needed to join HubSpot's Technology Partner Program are not set out on the pages reviewed; the listing pages only link to a separate join page.",
+      "confidence": "unknown",
+      "sourceIds": [
+        "S9"
+      ],
+      "howToCheck": "Open the Technology Partner Program link on the listing page and read its terms before you submit a listing."
+    }
+  ],
+  "setupSteps": [
+    {
+      "order": 1,
+      "title": "Install the CLI and create a test account",
+      "phase": "build",
+      "detail": {
+        "text": "Install the CLI and sign in. Then in HubSpot go to Development > Test accounts and click Create developer test account.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S15"
+        ]
+      },
+      "code": [
+        {
+          "value": "npm install -g @hubspot/cli@latest && hs account auth",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the test account is listed under Test accounts.",
+      "notes": "Developer test accounts are free; you can create up to 10. The app creation guide was written against CLI v7.6.0."
+    },
+    {
+      "order": 2,
+      "title": "Run the OAuth backend",
+      "phase": "build",
+      "detail": {
+        "text": "Clone HubSpot's Node.js OAuth quickstart and start it on port 3000. Its redirect URL is localhost:3000/oauth-callback; you add CLIENT_ID and CLIENT_SECRET to its .env file in step 6.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S19"
+        ]
+      },
+      "code": [
+        {
+          "value": "git clone https://github.com/HubSpot/oauth-quickstart-nodejs.git && cd oauth-quickstart-nodejs\nyarn install && yarn start",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the server responds on localhost:3000.",
+      "notes": "The README uses yarn. SCOPE in .env is optional and defaults to crm.objects.contacts.read. The callback path comes from the create-an-app page; the README itself does not name it."
+    },
+    {
+      "order": 3,
+      "title": "Create the project",
+      "phase": "build",
+      "detail": {
+        "text": "Run hs project create and choose App, private distribution and OAuth. New apps can only be created as CLI projects.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S16"
+        ]
+      },
+      "code": [
+        {
+          "value": "hs project create",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the project folder contains app-hsmeta.json."
+    },
+    {
+      "order": 4,
+      "title": "Configure app-hsmeta.json",
+      "phase": "build",
+      "detail": {
+        "text": "Set a unique uid, the app name and this auth block. redirectUrls must exactly match your backend's callback; HubSpot's page shows both http:// and https:// for localhost, so use the scheme your server serves.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S5"
+        ]
+      },
+      "code": [
+        {
+          "label": "app-hsmeta.json (auth block)",
+          "value": "\"auth\": {\n  \"type\": \"oauth\",\n  \"redirectUrls\": [\"http://localhost:3000/oauth-callback\"],\n  \"requiredScopes\": [\"crm.objects.contacts.read\"],\n  \"optionalScopes\": [],\n  \"conditionallyRequiredScopes\": []\n}",
+          "lang": "json"
+        }
+      ],
+      "outcome": "the file is saved with your redirect URL and scopes.",
+      "notes": "An OAuth app needs 1 to 20 redirect URLs. Production redirect URLs must use HTTPS; http://localhost is allowed for testing and IP addresses are not supported. Put tier-limited scopes in optionalScopes."
+    },
+    {
+      "order": 5,
+      "title": "Upload the project",
+      "phase": "build",
+      "detail": {
+        "text": "Run hs project upload to upload the project and start a build.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      "code": [
+        {
+          "value": "hs project upload",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the build succeeds."
+    },
+    {
+      "order": 6,
+      "title": "Copy the credentials into the backend",
+      "phase": "build",
+      "detail": {
+        "text": "Run hs project open, open the app's Auth tab and copy the Client ID and Client secret into the backend's .env file. Restart the backend.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      "code": [
+        {
+          "value": "hs project open",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "the backend starts with the credentials loaded."
+    },
+    {
+      "order": 7,
+      "title": "Install the app in the test account",
+      "phase": "build",
+      "detail": {
+        "text": "On the Distribution tab click Add test install(s), then Install next to the test account. Tick the unverified-app checkbox and click Connect app; HubSpot redirects to your backend with a code.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S6"
+        ]
+      },
+      "outcome": "the browser lands on your callback URL with ?code= in it.",
+      "notes": "If HubSpot asks you to type \"I accept the risk\", do so; the app management page shows this prompt for unreviewed apps. For every later install your backend sends the user to the authorize URL below. Every required scope must be in scope, or the authorization page shows an error.",
+      "code": [
+        {
+          "label": "Authorize URL your backend builds",
+          "value": "https://app.hubspot.com/oauth/authorize?client_id=…&scope=…&redirect_uri=…",
+          "lang": "text",
+          "detailsOnly": true
+        }
+      ]
+    },
+    {
+      "order": 8,
+      "title": "Exchange the code for tokens",
+      "phase": "build",
+      "detail": {
+        "text": "Your backend posts the code to the token endpoint (the quickstart does this for you). HubSpot's latest API reference also documents api.hubspot.com/oauth/2026-09/token with the same parameters; use the version you build against.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1",
+          "S2",
+          "S8"
+        ]
+      },
+      "code": [
+        {
+          "value": "POST https://api.hubspot.com/oauth/v3/token\ngrant_type=authorization_code&code=…&redirect_uri=…&client_id=…&client_secret=…",
+          "lang": "http"
+        }
+      ],
+      "outcome": "the response has access_token, refresh_token and expires_in: 1800.",
+      "notes": "The app appears as a Connected App only after this exchange. The v3 path is the one the OAuth guide and quickstart use."
+    },
+    {
+      "order": 9,
+      "title": "Call the API and refresh the token",
+      "phase": "build",
+      "detail": {
+        "text": "Send the access token as a Bearer token on a CRM call. Tokens last 30 minutes: post grant_type=refresh_token with refresh_token, client_id and client_secret to the same endpoint.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S3",
+          "S8",
+          "S17"
+        ]
+      },
+      "outcome": "a CRM call returns 200 and a refresh returns a new access token."
+    },
+    {
+      "order": 10,
+      "title": "Install in your own HubSpot account",
+      "phase": "build",
+      "detail": {
+        "text": "On the Distribution tab, under Standard install, click Install now. Marketplace apps only: first click Begin publishing and sign the AUP.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S6"
+        ]
+      },
+      "outcome": "the install completes in your production account."
+    },
+    {
+      "order": 11,
+      "title": "Publish and list, if you need any HubSpot customer",
+      "phase": "release",
+      "detail": {
+        "text": "Switch to Marketplace distribution, click Begin publishing on the Distribution tab and sign the Acceptable Use Policy. Create a listing under Development > App Listings, complete the listing tabs, run validation and click Submit for review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6",
+          "S10",
+          "S18"
+        ]
+      },
+      "paths": [
+        "marketplace"
+      ],
+      "pathTag": "Marketplace only",
+      "outcome": "the listing shows as submitted for review."
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "oauth",
+      "purpose": {
+        "text": "Basic scope required for OAuth. HubSpot says it is added by default to all apps.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "crm.objects.contacts.read",
+      "purpose": {
+        "text": "View properties and other details about contacts. Available to all accounts.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "crm.objects.contacts.write",
+      "purpose": {
+        "text": "Create, delete and make changes to contacts. Available to all accounts.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "crm.objects.companies.read",
+      "purpose": {
+        "text": "View properties and other details about companies. Available to all accounts.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "crm.objects.deals.read",
+      "purpose": {
+        "text": "View properties and other details about deals. Available to all accounts.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "crm.schemas.custom.read",
+      "purpose": {
+        "text": "Example of an account-tier-limited scope. View custom object definitions in the CRM. Available to Enterprise accounts only, so it is a candidate for an optional scope.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      "reviewImpact": "tier-limited"
+    }
+  ],
+  "approval": {
+    "required": "conditional",
+    "summary": {
+      "text": "HubSpot review depends on distribution. A static-auth app installs in one account and a private OAuth app in up to 10 allowlisted accounts, with no HubSpot review described for either. A Marketplace OAuth app is limited to 25 installs until HubSpot's Ecosystem Quality team reviews and lists it. Until then, the install page shows a banner that the app is unverified, or has not been reviewed or approved by HubSpot if its domain is verified.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3",
+        "S6"
+      ]
+    },
+    "triggers": [
+      {
+        "text": "For a Marketplace OAuth app, signing the Acceptable Use Policy (Begin publishing on the Distribution tab) is required before the app can be installed in any account other than developer test accounts.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      {
+        "text": "Reaching more than 25 installs requires the app to be reviewed and listed on the Marketplace; after listing, installs are unlimited.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      {
+        "text": "Submitting a Marketplace listing starts a manual review by the HubSpot Ecosystem Quality team, which can reject a listing that does not meet its criteria.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9",
+          "S10"
+        ]
+      },
+      {
+        "text": "A listing needs at least three active unique installs: production accounts unaffiliated with your organization showing successful app activity in the past 30 days.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9"
+        ]
+      },
+      {
+        "text": "Certification is a separate application that adds a HubSpot Certified App badge. The listing requirements page does not list it among the minimum requirements.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9",
+          "S12"
+        ]
+      },
+      {
+        "text": "An app that mainly connects HubSpot to external generative AI tools must use user-level permissions or be built with HubSpot's MCP server to be listed.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S9",
+          "S13"
+        ]
+      },
+      {
+        "text": "HubSpot charges no fee to list or certify an app, or for installs from the Marketplace, and takes no revenue share.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S11"
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "text": "With Marketplace distribution, the app cannot be installed outside developer test accounts until you sign the Acceptable Use Policy (Begin publishing).",
+      "confidence": "verified",
+      "sourceIds": [
+        "S6"
+      ],
+      "phase": "release",
+      "severity": "blocker",
+      "watchOut": "Marketplace distribution: no installs outside test accounts until the AUP is signed."
+    },
+    {
+      "phase": "build",
+      "text": "Installs fail when the account or the installing user lacks access to a required scope, and the user sees an error page. Make tier-limited scopes optional: HubSpot drops them from the request when the account lacks access.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S7"
+      ],
+      "severity": "blocker",
+      "watchOut": "An install fails if the account or user lacks a required scope. Make tier-limited scopes optional."
+    },
+    {
+      "phase": "release",
+      "text": "Until the app is listed, a Marketplace OAuth app can be installed in at most 25 accounts, so the installs you need for listing come from the unlisted app.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S6",
+        "S9"
+      ],
+      "severity": "delay"
+    },
+    {
+      "phase": "release",
+      "text": "A privately distributed OAuth app can be installed in at most 10 allowlisted accounts, and a static token app in one standard account at a time.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S3",
+        "S6"
+      ],
+      "severity": "delay"
+    },
+    {
+      "phase": "release",
+      "text": "To be listed, the app must use OAuth as its sole authorization method and authorize requests with the app's public HubSpot app ID and OAuth client ID.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S9"
+      ],
+      "severity": "blocker"
+    },
+    {
+      "phase": "release",
+      "text": "Some app types cannot be listed: credential or token brokering, developer-only infrastructure, white-label integration infrastructure, and apps primarily serving certain restricted industries.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S13"
+      ],
+      "severity": "blocker"
+    },
+    {
+      "text": "Throttle to 100 requests every 10 seconds per installed account, as the certification requirements recommend. The API usage page gives 110 per 10 seconds (excluding CRM Search).",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S11",
+        "S14"
+      ],
+      "phase": "release",
+      "severity": "note"
+    }
+  ],
+  "nextAction": {
+    "text": "Start with private distribution: it needs no HubSpot review and you can switch to Marketplace later. Install the CLI, run HubSpot's OAuth quickstart, then create and install the app in a developer test account (steps 1–7).",
+    "confidence": "verified",
+    "sourceIds": [
+      "S4",
+      "S6",
+      "S18"
+    ]
+  },
+  "agentNotes": [
+    {
+      "text": "To be listed, an app that mainly connects HubSpot to external generative-AI tools must use user-level permissions or be built with HubSpot's MCP server.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S9"
+      ]
+    },
+    {
+      "text": "Tokens carry the app's scopes, not the installing user's permissions: an agent with crm.objects.contacts.read sees all contacts, even if the user who installed it can see only their own.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1"
+      ]
+    },
+    {
+      "text": "Access tokens expire every 30 minutes, so a long-running agent needs a refresh routine.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S8"
+      ]
+    }
+  ],
+  "agentAssessment": {
+    "researched": [
+      "Developer platform overview and legacy app status",
+      "Creating an app with the HubSpot CLI and app-hsmeta.json configuration",
+      "Working with OAuth, the OAuth quickstart and OAuth token management",
+      "Scopes and scope types",
+      "Distribution, installation limits and permission requirements",
+      "Marketplace listing, certification and restriction requirements",
+      "API usage guidelines and limits, and account types"
+    ],
+    "counts": {
+      "verified": 43,
+      "inferred": 4,
+      "unknown": 2
+    },
+    "uncertainties": [
+      "Setup time: HubSpot publishes no estimate, so the hands-on range is the author's inference.",
+      "The token endpoint: the OAuth guide and quickstart use /oauth/v3/token; the latest API reference documents /oauth/2026-09/token. Step 8 uses v3 and names the alternative.",
+      "The Marketplace burst limit is 110 requests per 10 seconds on the usage page and 100 on the certification page; the guide recommends 100.",
+      "Who may install: Super Admins, and possibly users with Marketplace access; the pages disagree."
+    ],
+    "testingStatement": "Documentation only — not tested in provider portal."
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/working-with-oauth",
+      "title": "Working with OAuth",
+      "isOfficial": true
+    },
+    {
+      "id": "S2",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/oauth/oauth-quickstart-guide",
+      "title": "OAuth Quickstart Guide",
+      "isOfficial": true
+    },
+    {
+      "id": "S3",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/overview",
+      "title": "Authentication overview",
+      "isOfficial": true
+    },
+    {
+      "id": "S4",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/create-an-app",
+      "title": "Create a new app using the CLI",
+      "isOfficial": true
+    },
+    {
+      "id": "S5",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/app-configuration",
+      "title": "App configuration",
+      "isOfficial": true
+    },
+    {
+      "id": "S6",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/manage-apps-in-hubspot",
+      "title": "Manage apps in HubSpot",
+      "isOfficial": true
+    },
+    {
+      "id": "S7",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/build-apps/authentication/scopes",
+      "title": "Scopes",
+      "isOfficial": true
+    },
+    {
+      "id": "S8",
+      "url": "https://developers.hubspot.com/docs/api-reference/latest/authentication/manage-oauth-tokens",
+      "title": "Manage OAuth tokens",
+      "isOfficial": true
+    },
+    {
+      "id": "S9",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/app-marketplace-listing-requirements",
+      "title": "App listing requirements in the HubSpot Marketplace",
+      "isOfficial": true
+    },
+    {
+      "id": "S10",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/listing-your-app",
+      "title": "HubSpot Marketplace | Listing your app",
+      "isOfficial": true
+    },
+    {
+      "id": "S11",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/apply-for-certification/certification-requirements",
+      "title": "HubSpot Marketplace certification requirements",
+      "isOfficial": true
+    },
+    {
+      "id": "S12",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/apply-for-certification/applying-for-app-certification",
+      "title": "Applying for app certification",
+      "isOfficial": true
+    },
+    {
+      "id": "S13",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/list-apps/listing-your-app/marketplace-restrictions",
+      "title": "HubSpot Marketplace restrictions",
+      "isOfficial": true
+    },
+    {
+      "id": "S14",
+      "url": "https://developers.hubspot.com/docs/developer-tooling/platform/usage-guidelines",
+      "title": "API usage guidelines and limits",
+      "isOfficial": true
+    },
+    {
+      "id": "S15",
+      "url": "https://developers.hubspot.com/docs/getting-started/account-types",
+      "title": "HubSpot Account Types",
+      "isOfficial": true
+    },
+    {
+      "id": "S16",
+      "url": "https://developers.hubspot.com/docs/apps/developer-platform/overview",
+      "title": "Developer platform",
+      "isOfficial": true
+    },
+    {
+      "id": "S17",
+      "url": "https://developers.hubspot.com/docs/api-reference/legacy/authentication/manage-oauth-tokens",
+      "title": "Manage OAuth access tokens using the v3 APIs",
+      "isOfficial": true
+    },
+    {
+      "id": "S18",
+      "url": "https://developers.hubspot.com/changelog/new-marketplace-distribution-app-install-limits",
+      "title": "Changelog: new Marketplace distribution app install limits",
+      "isOfficial": true
+    },
+    {
+      "id": "S19",
+      "url": "https://github.com/HubSpot/oauth-quickstart-nodejs",
+      "title": "HubSpot OAuth quickstart for Node.js (GitHub)",
+      "isOfficial": false
+    }
+  ],
+  "meta": {
+    "generatedAt": null,
+    "lastReviewedAt": "2026-12-05",
+    "model": null,
+    "mock": false
+  }
+}

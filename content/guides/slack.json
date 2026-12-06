@@ -1,0 +1,641 @@
+{
+  "schemaVersion": 1,
+  "kind": "curated",
+  "app": {
+    "name": "Slack",
+    "description": "Workplace messaging platform. Apps connect to workspaces through Slack's OAuth v2 flow to receive bot and user tokens.",
+    "website": "https://slack.com",
+    "officialDomains": [
+      "slack.com",
+      "slack.dev"
+    ]
+  },
+  "oauthSupport": "supported",
+  "paths": [
+    {
+      "id": "own",
+      "who": "My own workspace only",
+      "setting": "Install to Workspace; no OAuth flow needed",
+      "review": {
+        "text": "None.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      "steps": "1–3, store token (about 30–60 min)",
+      "recommended": true
+    },
+    {
+      "id": "other",
+      "who": "Other workspaces, unlisted",
+      "setting": "Activate Public Distribution + OAuth flow",
+      "review": {
+        "text": "None described.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      "steps": "1–8",
+      "recommended": false
+    },
+    {
+      "id": "marketplace",
+      "who": "Slack Marketplace",
+      "setting": "Listing",
+      "review": {
+        "text": "Listing review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S8"
+        ]
+      },
+      "steps": "All",
+      "recommended": false
+    }
+  ],
+  "pathNote": {
+    "text": "Slack says apps distributed commercially should be listed in the Marketplace.",
+    "confidence": "verified",
+    "sourceIds": [
+      "S6",
+      "S12"
+    ]
+  },
+  "scopesAreExamples": true,
+  "readiness": {
+    "difficulty": "Medium",
+    "rationale": {
+      "text": "Creating the app and installing it in your own workspace is a short guided flow, but a production integration also needs an HTTPS redirect endpoint, a secure code-for-token exchange, token storage, and distribution to other workspaces. Slack says commercially distributed apps should be listed in the Slack Marketplace, which adds a documented multi-week review. This rating is the guide author's judgement, not a rating published by Slack.",
+      "confidence": "inferred",
+      "sourceIds": [
+        "S1",
+        "S2",
+        "S6",
+        "S8"
+      ]
+    }
+  },
+  "timeEstimate": {
+    "activeSetup": {
+      "range": "About 2–4 hours (app, scopes, HTTPS redirect handler, token exchange, first API call)",
+      "basis": "inferred",
+      "claim": {
+        "text": "Slack publishes no setup-time estimate. Going from zero to a first API call with a user-authorized token, including building and running your own HTTPS redirect handler, plausibly takes a few hours. Installing to your own workspace with Install to Workspace (steps 1–3) takes about 30–60 minutes.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S1",
+          "S2"
+        ]
+      }
+    },
+    "externalWaiting": {
+      "range": "Up to 10 business days, then up to 10 weeks (Marketplace listing only: preliminary, then functional review)",
+      "basis": "documented",
+      "claim": {
+        "text": "Slack's review guide says the preliminary part of the review takes up to 10 business days to receive feedback, and the functional review takes up to 10 weeks for new submissions and 6 weeks for published apps resubmitting changes. Slack cannot accelerate a review to match a launch date. The guidelines page says sandbox workspaces do not count as active.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7",
+          "S8"
+        ]
+      },
+      "threshold": "10 active workspaces (used in the past 28 days; sandboxes don't count)"
+    }
+  },
+  "prerequisites": [
+    {
+      "phase": "build",
+      "text": "A Slack workspace to develop in; Slack recommends a developer sandbox if you don't have one.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S2",
+        "S3"
+      ]
+    },
+    {
+      "phase": "build",
+      "text": "For other workspaces only: a server endpoint reachable over HTTPS to receive the OAuth redirect and call oauth.v2.access with your client ID and secret.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "Only for a Slack Marketplace listing: a public landing page, a privacy policy linked from it, and a public support page that needs no extra sign-up.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S7"
+      ]
+    },
+    {
+      "phase": "release",
+      "text": "Business or identity verification: none of the Slack pages reviewed state a business-verification requirement for creating or installing an app.",
+      "confidence": "unknown",
+      "sourceIds": [],
+      "howToCheck": "Read the Manage Distribution checklist before you activate distribution; none of the pages reviewed ask for business verification."
+    }
+  ],
+  "setupSteps": [
+    {
+      "order": 1,
+      "title": "Create the app in app settings",
+      "phase": "build",
+      "detail": {
+        "text": "Go to api.slack.com/apps, click Create New App, select Pick features, enter an App Name and pick your development Workspace, then click Continue until you can click Create.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2"
+        ]
+      },
+      "outcome": "the app's settings page opens.",
+      "notes": "If a pop-up appears, click Create Anyway. You can distribute the app to other workspaces later."
+    },
+    {
+      "order": 2,
+      "title": "Add bot token scopes",
+      "phase": "build",
+      "detail": {
+        "text": "In OAuth & Permissions, under Scopes > Bot Token Scopes, click Add an OAuth Scope for each scope you need, such as chat:write and channels:read.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S5"
+        ]
+      },
+      "outcome": "your scopes are listed under Bot Token Scopes.",
+      "notes": "Bot tokens use granular permissions, so request only what you need. Use user-token scopes only when the app must act as a specific user."
+    },
+    {
+      "order": 3,
+      "title": "Install to your workspace and store the token",
+      "phase": "build",
+      "detail": {
+        "text": "At the top of OAuth & Permissions click Install to Workspace, then Allow. Copy the token shown under OAuth Tokens into an environment variable and keep it secret.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S2",
+          "S6"
+        ]
+      },
+      "code": [
+        {
+          "value": "export SLACK_BOT_TOKEN=xoxb-…",
+          "lang": "bash"
+        }
+      ],
+      "outcome": "a bot token appears under OAuth Tokens.",
+      "notes": "After changing scopes, use Reinstall to Workspace on the Install App page."
+    },
+    {
+      "order": 4,
+      "title": "Add an HTTPS Redirect URL",
+      "phase": "build",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "pathTag": "Other workspaces only",
+      "detail": {
+        "text": "In OAuth & Permissions, add a Redirect URL that uses HTTPS and has no # anchor. Any redirect_uri you send later must match it or be a subdirectory of it.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1"
+        ]
+      },
+      "outcome": "the URL is listed under Redirect URLs.",
+      "unknowns": [
+        {
+          "text": "Whether http://localhost works as the OAuth install Redirect URL is not documented.",
+          "confidence": "unknown",
+          "sourceIds": [
+            "S1",
+            "S11"
+          ],
+          "howToCheck": "Use an HTTPS tunnel URL as the Redirect URL; try http://localhost only if you want to avoid the tunnel."
+        }
+      ]
+    },
+    {
+      "order": 5,
+      "title": "Send users to Slack's authorize URL",
+      "phase": "build",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "pathTag": "Other workspaces only",
+      "detail": {
+        "text": "Redirect the user to the authorize URL with your client_id, your bot scopes (comma-separated) and a state value. Add redirect_uri if you configured more than one Redirect URL.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1"
+        ]
+      },
+      "code": [
+        {
+          "value": "https://slack.com/oauth/v2/authorize?client_id=…&scope=chat:write,channels:read&state=…",
+          "lang": "text"
+        }
+      ],
+      "outcome": "Slack's consent screen shows your app name and scopes.",
+      "notes": "Use user_scope for user-token scopes. state lets you detect forged redirects."
+    },
+    {
+      "order": 6,
+      "title": "Exchange the code for a token",
+      "phase": "build",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "pathTag": "Other workspaces only",
+      "detail": {
+        "text": "Slack redirects to your Redirect URL with a code that expires after ten minutes. Check state, then post the code, client_id and client_secret to oauth.v2.access.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1"
+        ]
+      },
+      "code": [
+        {
+          "value": "POST https://slack.com/api/oauth.v2.access\ncode=…\nclient_id=…\nclient_secret=…",
+          "lang": "http"
+        }
+      ],
+      "outcome": "the response contains the bot access_token (xoxb-…).",
+      "notes": "Treat a state mismatch as a forgery. If you sent redirect_uri in step 5, send the same value here or you get bad_redirect_uri. User tokens, if requested, are under authed_user."
+    },
+    {
+      "order": 7,
+      "title": "Store each workspace's tokens",
+      "phase": "build",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "pathTag": "Other workspaces only",
+      "detail": {
+        "text": "Store the tokens from each install securely. Decide on token rotation before you turn it on: with rotation, access tokens expire after 12 hours and you must persist the new refresh_token from every response.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S1",
+          "S9"
+        ]
+      },
+      "outcome": "tokens are saved per workspace, outside your code."
+    },
+    {
+      "order": 8,
+      "title": "Activate public distribution",
+      "phase": "release",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "pathTag": "Other workspaces only",
+      "detail": {
+        "text": "In Manage Distribution complete the checklist and click Activate Public Distribution. Your OAuth redirect, interaction, options load and Events API URLs must support SSL.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6"
+        ]
+      },
+      "outcome": "an Add to Slack button and a shareable install URL appear."
+    },
+    {
+      "order": 9,
+      "title": "Optional: submit to the Slack Marketplace",
+      "phase": "release",
+      "paths": [
+        "marketplace"
+      ],
+      "pathTag": "Marketplace only",
+      "detail": {
+        "text": "Submit through the Submit to the Slack Marketplace section of the app's configuration. Slack runs automated tests first, then a preliminary review and a functional review; new submissions need a short demo video.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S6",
+          "S8"
+        ]
+      },
+      "outcome": "the submission shows as in review."
+    }
+  ],
+  "scopes": [
+    {
+      "scope": "chat:write",
+      "purpose": {
+        "text": "Slack's scope reference describes it as sending messages as your Slack app.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "channels:read",
+      "purpose": {
+        "text": "Per the scope reference: view basic information about public channels in a workspace.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "channels:history",
+      "purpose": {
+        "text": "Per the scope reference: view messages and other content in public channels that your app has been added to. Slack's Marketplace guidelines list *:history scopes among those that trigger an enhanced review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S7"
+        ]
+      },
+      "reviewImpact": "enhanced review"
+    },
+    {
+      "scope": "users:read",
+      "purpose": {
+        "text": "Per the scope reference: view people in a workspace.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4"
+        ]
+      },
+      "reviewImpact": "none"
+    },
+    {
+      "scope": "files:read",
+      "purpose": {
+        "text": "Per the scope reference: view files shared in channels and conversations that your app has been added to. Slack's Marketplace guidelines list files:read among the scopes that trigger an enhanced review.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S4",
+          "S7"
+        ]
+      },
+      "reviewImpact": "enhanced review"
+    }
+  ],
+  "approval": {
+    "required": "conditional",
+    "summary": {
+      "text": "Slack's distribution page says unlisted distribution suits pilots with early customers, but apps intended for commercial distribution should be submitted and approved for listing in the Slack Marketplace. Unlike unlisted apps, listed apps are reviewed against Slack's requirements and guidelines. A May 2025 changelog entry says Slack's updated terms confirm the Marketplace is the only appropriate channel for commercially distributing apps built with Slack APIs.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S6",
+        "S12"
+      ]
+    },
+    "triggers": [
+      {
+        "text": "Submission needs the app installed and tested on 10 or more active workspaces (used in the past 28 days); the review guide says apps that do not meet this are blocked from submitting. Sandbox workspaces do not count.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S8",
+          "S7"
+        ]
+      },
+      {
+        "text": "Submitting through the Submit to the Slack Marketplace section starts the Marketplace review (automated tests, then a manual preliminary review and functional review). Updates to a published app are submitted through the same section.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S8"
+        ]
+      },
+      {
+        "text": "Requesting scopes that provide extensive access to workspace data, or let the bot add itself to private conversations, subjects a submission to an enhanced review. Slack lists search:read.*, *:history, files:read, canvases:read, the user-token scopes groups:write, groups:write.invites and mpim:write, conversations.connect:write, and admin.*.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      {
+        "text": "Slack says it is unlikely to approve broad access to workspace message or file data (for example user-token *:history scopes) without a clear use case, and unlikely to approve admin* scopes for apps that are not part of its partner program.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S7"
+        ]
+      },
+      {
+        "text": "Once an app is published in the Marketplace its live version is locked: changing its configuration, features or scopes requires resubmitting. Adding new scopes or enabling new functionality requires a video demo or test app.",
+        "confidence": "verified",
+        "sourceIds": [
+          "S8"
+        ]
+      },
+      {
+        "text": "Unlisted public distribution (Activate Public Distribution after completing a checklist) is described without a Slack review step and is contrasted with the reviewed Marketplace path, so it appears not to require Slack review. The page does not state this in so many words.",
+        "confidence": "inferred",
+        "sourceIds": [
+          "S6"
+        ]
+      }
+    ]
+  },
+  "blockers": [
+    {
+      "phase": "release",
+      "text": "Unlisted, commercially distributed apps are limited to 1 request per minute, and at most 15 objects per request, on conversations.history and conversations.replies. This applies to apps created after May 29, 2025 and to new installs of older unlisted apps; Marketplace apps are not affected.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S12"
+      ],
+      "severity": "blocker",
+      "paths": [
+        "other"
+      ],
+      "watchOut": "Unlisted commercial apps: conversations.history and .replies are limited to 1 request/minute and 15 objects."
+    },
+    {
+      "phase": "build",
+      "text": "Installing or authorizing the app on any workspace other than its own fails with invalid_team_for_non_distributed_app until you activate public distribution (step 8).",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1",
+        "S6"
+      ],
+      "severity": "blocker",
+      "paths": [
+        "other",
+        "marketplace"
+      ],
+      "watchOut": "Other workspaces get invalid_team_for_non_distributed_app until public distribution is active."
+    },
+    {
+      "text": "Marketplace submission is blocked until the app is installed and tested on enough active workspaces (see Waiting on the provider). Sandbox workspaces do not count, and Discovery API security partners are exempt.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S7",
+        "S8"
+      ],
+      "phase": "release",
+      "severity": "blocker",
+      "paths": [
+        "marketplace"
+      ],
+      "watchOut": "Marketplace submission needs 10 active, non-sandbox workspaces."
+    },
+    {
+      "phase": "release",
+      "text": "Marketplace guidelines ask you to follow least privilege (the smallest number of least permissive scopes), give a clear reason for each scope, and not include scopes for future functionality, because Slack only approves scopes for functionality it can test. User-token scopes should be used only when the app acts as the authenticating user; submissions that use them unnecessarily are returned. Apps that unnecessarily request many scopes when a less permissive option exists are listed as unsuitable.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S7"
+      ],
+      "severity": "delay",
+      "paths": [
+        "marketplace"
+      ]
+    },
+    {
+      "text": "Web API methods are assigned one of four rate-limit tiers (1+, 20+, 50+ and 100+ requests per minute for Tiers 1 to 4), evaluated per method, per workspace, per app. Slack says each tier's limits are subject to change.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S10"
+      ],
+      "severity": "note",
+      "phase": "build"
+    }
+  ],
+  "nextAction": {
+    "text": "For your own workspace you only need steps 1–3: create the app, add bot scopes, install to get a token. Add the OAuth flow (steps 4–7) only when other workspaces will install it.",
+    "confidence": "verified",
+    "sourceIds": [
+      "S2",
+      "S6"
+    ]
+  },
+  "agentNotes": [
+    {
+      "text": "History reads: internal customer-built apps keep 50+ requests per minute and Marketplace apps are unaffected; unlisted commercial apps get 1 per minute.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S12"
+      ]
+    },
+    {
+      "text": "Scopes are additive across installs and cannot be removed from a token without revoking it, so request only what the agent uses.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1"
+      ]
+    },
+    {
+      "text": "Tokens don't expire unless token rotation is on, and rotation can't be turned off once enabled.",
+      "confidence": "verified",
+      "sourceIds": [
+        "S1",
+        "S9"
+      ]
+    }
+  ],
+  "agentAssessment": {
+    "researched": [
+      "Slack's OAuth install flow (installing via OAuth authorization code flow)",
+      "App creation quickstart and the app settings guide",
+      "Scope reference and token types",
+      "App distribution, the Slack Marketplace guidelines and the review process",
+      "Token rotation, Web API rate limits and the May 2025 rate limit changelog",
+      "Standardized app authentication (localhost support)"
+    ],
+    "counts": {
+      "verified": 36,
+      "inferred": 4,
+      "unknown": 2
+    },
+    "uncertainties": [
+      "Setup time: Slack publishes no estimate, so the hands-on range is the author's inference.",
+      "Whether unlisted public distribution involves any Slack-side check beyond its checklist.",
+      "Whether http://localhost can be used as the Redirect URL for the OAuth install flow.",
+      "Business or identity verification: not mentioned in the pages reviewed."
+    ],
+    "testingStatement": "Documentation only — not tested in provider portal."
+  },
+  "sources": [
+    {
+      "id": "S1",
+      "url": "https://docs.slack.dev/authentication/installing-with-oauth/",
+      "title": "Installing via OAuth authorization code flow",
+      "isOfficial": true
+    },
+    {
+      "id": "S2",
+      "url": "https://docs.slack.dev/app-management/quickstart-app-settings/",
+      "title": "Creating an app from app settings",
+      "isOfficial": true
+    },
+    {
+      "id": "S3",
+      "url": "https://docs.slack.dev/quickstart/",
+      "title": "Quickstart: Creating a Slack app",
+      "isOfficial": true
+    },
+    {
+      "id": "S4",
+      "url": "https://docs.slack.dev/reference/scopes/",
+      "title": "Scopes",
+      "isOfficial": true
+    },
+    {
+      "id": "S5",
+      "url": "https://docs.slack.dev/authentication/tokens/",
+      "title": "Tokens",
+      "isOfficial": true
+    },
+    {
+      "id": "S6",
+      "url": "https://docs.slack.dev/app-management/distribution/",
+      "title": "App lifecycle & distribution",
+      "isOfficial": true
+    },
+    {
+      "id": "S7",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-app-guidelines-and-requirements/",
+      "title": "Submission guidelines and requirements",
+      "isOfficial": true
+    },
+    {
+      "id": "S8",
+      "url": "https://docs.slack.dev/slack-marketplace/slack-marketplace-review-guide/",
+      "title": "Slack Marketplace review process",
+      "isOfficial": true
+    },
+    {
+      "id": "S9",
+      "url": "https://docs.slack.dev/authentication/using-token-rotation/",
+      "title": "Using token rotation",
+      "isOfficial": true
+    },
+    {
+      "id": "S10",
+      "url": "https://docs.slack.dev/apis/web-api/rate-limits/",
+      "title": "Rate limits",
+      "isOfficial": true
+    },
+    {
+      "id": "S11",
+      "url": "https://docs.slack.dev/authentication/standardized-auth/",
+      "title": "Standardized app authentication",
+      "isOfficial": true
+    },
+    {
+      "id": "S12",
+      "url": "https://docs.slack.dev/changelog/2025/05/29/rate-limit-changes-for-non-marketplace-apps/",
+      "title": "Rate limit changes for non-Marketplace apps",
+      "isOfficial": true
+    }
+  ],
+  "meta": {
+    "generatedAt": null,
+    "lastReviewedAt": "2026-12-05",
+    "model": null,
+    "mock": false
+  }
+}
