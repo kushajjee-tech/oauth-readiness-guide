@@ -119,7 +119,7 @@ export function DirectorySearch({
       </form>
 
       {results.length > 0 && (
-        <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul id="guides" className="grid scroll-mt-20 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {results.map((app) => (
             <AppCard key={app.slug} app={app} />
           ))}

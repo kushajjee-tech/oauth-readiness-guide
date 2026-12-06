@@ -19,10 +19,17 @@ export function HeaderNav() {
             event.preventDefault();
             window.history.replaceState(null, "", "/");
             window.dispatchEvent(new Event(SEARCH_EVENT));
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            // Once the full list has rendered, bring it to the top of the screen.
+            const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+            setTimeout(() => {
+              document.getElementById("guides")?.scrollIntoView({ block: "start", behavior: reduced ? "instant" : "smooth" });
+            }, 50);
           }
         }}
-        className="hidden rounded-md px-3 py-1.5 text-muted sm:block hover:bg-surface-muted hover:text-foreground"
+        aria-current={onHome ? "page" : undefined}
+        className={`hidden rounded-md px-3 py-1.5 sm:block hover:bg-surface-muted hover:text-foreground ${
+          onHome ? "bg-surface-muted text-foreground" : "text-muted"
+        }`}
       >
         Guides
       </Link>
