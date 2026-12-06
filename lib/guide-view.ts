@@ -2,7 +2,7 @@
  * Pure presentation helpers for the guide page (docs/ux spec §4.2, §7). They only decide what
  * to show first and how to group it. They never change, shorten or drop a claim's text.
  */
-import type { Claim, Guide, Phase, PhasedClaim } from "./guide-schema";
+import type { Claim, Guide, Phase, PhasedClaim, StepOwner } from "./guide-schema";
 import { splitFirstSentence } from "./utils";
 
 /** A lead longer than this is not used as a short preview; the whole text is shown instead. */
@@ -154,4 +154,41 @@ export function unknownsWithPlace(guide: Guide): UnknownEntry[] {
 /** True for a step written in the current format: its body is meant to be read whole. */
 export function isExecutableStep(step: Guide["setupSteps"][number]): boolean {
   return step.outcome !== undefined || step.notes !== undefined || step.code !== undefined;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Who does what (docs/ux-spec.md "Mark who does each step")                  */
+/* -------------------------------------------------------------------------- */
+
+export const OWNER_LABEL: Record<StepOwner, string> = { agent: "Agent", you: "You", provider: "Provider" };
+
+export type WhoDoesWhat = { counts: Record<StepOwner, number>; handoff: string };
+
+/**
+ * Steps by owner, and the first point where an agent hands over. Null when the guide's steps
+ * carry no owners (older generated guides), so nothing is claimed about them.
+ */
+export function whoDoesWhat(steps: Guide["setupSteps"]): WhoDoesWhat | null {
+  if (steps.length === 0 || steps.some((s) => !s.owner)) return null;
+  const counts: Record<StepOwner, number> = { agent: 0, you: 0, provider: 0 };
+  for (const s of steps) counts[s.owner!] += 1;
+  const why = (s: Guide["setupSteps"][number]) => (s.ownerReason ? `: ${s.ownerReason.replace(/\.$/, "")}` : "");
+  const firstAgent = steps.findIndex((s) => s.owner === "agent");
+  let handoff: string;
+  if (firstAgent === -1) {
+    handoff = "No step can be handed to an agent; each one needs a person.";
+  } else if (firstAgent === 0) {
+    const stop = steps.findIndex((s) => s.owner !== "agent");
+    handoff =
+      stop === -1
+        ? "An agent can do every step."
+        : `An agent can start; it stops at step ${steps[stop].order}${why(steps[stop])}.`;
+  } else {
+    const first = steps[0];
+    const stop = steps.findIndex((s, i) => i > firstAgent && s.owner !== "agent");
+    handoff =
+      `You do step ${first.order} first${why(first)}. Then an agent can take over at step ${steps[firstAgent].order}` +
+      (stop === -1 ? " and finish." : ` until step ${steps[stop].order}${why(steps[stop])}.`);
+  }
+  return { counts, handoff };
 }

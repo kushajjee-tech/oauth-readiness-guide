@@ -87,6 +87,8 @@ export function withModelDefaults(output: Record<string, unknown>): unknown {
     paths: [],
     pathTag: "",
     unknowns: [],
+    owner: "you",
+    ownerReason: "needs your login",
     ...s,
     detail: fillClaim({ ...(s.detail as Record<string, unknown>) }),
   }));

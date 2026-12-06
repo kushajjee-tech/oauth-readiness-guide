@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { listCuratedGuides } from "@/lib/curated";
 import { guideSchema, type Claim, type Guide, type PhasedClaim } from "@/lib/guide-schema";
-import { isResearchGap, provenanceText, shortTimeRange, splitBlockers, splitLead, LEAD_MAX_CHARS } from "@/lib/guide-view";
+import { isResearchGap, provenanceText, shortTimeRange, splitBlockers, splitLead, whoDoesWhat, LEAD_MAX_CHARS } from "@/lib/guide-view";
 
 const claim = (over: Partial<PhasedClaim> = {}): PhasedClaim => ({ text: "A thing.", confidence: "verified", sourceIds: ["S1"], ...over });
 
@@ -107,5 +107,31 @@ describe("approval verdict, watch-out text and example-scope flag", () => {
     const b = structuredClone(base) as Guide;
     (b.blockers[0] as { watchOut?: string }).watchOut = "";
     expect(parse(b).success).toBe(false);
+  });
+});
+
+describe("whoDoesWhat", () => {
+  type Step = Guide["setupSteps"][number];
+  const step = (order: number, owner?: Step["owner"], ownerReason?: string) =>
+    ({ ...listCuratedGuides()[0].guide.setupSteps[0], order, owner, ownerReason }) as Step;
+
+  it("is null when any step has no owner", () => {
+    expect(whoDoesWhat([step(1, "you"), step(2)])).toBeNull();
+  });
+
+  it("counts owners and names where an agent takes over and where it stops", () => {
+    const result = whoDoesWhat([step(1, "you", "Needs your account."), step(2, "agent"), step(3, "provider", "Review by the provider.")]);
+    expect(result?.counts).toEqual({ agent: 1, you: 1, provider: 1 });
+    expect(result?.handoff).toBe(
+      "You do step 1 first: Needs your account. Then an agent can take over at step 2 until step 3: Review by the provider.",
+    );
+  });
+
+  it("says so when no step can go to an agent", () => {
+    expect(whoDoesWhat([step(1, "you")])?.handoff).toMatch(/No step can be handed to an agent/);
+  });
+
+  it("every curated guide gives every step an owner", () => {
+    for (const g of listCuratedGuides()) expect(whoDoesWhat(g.guide.setupSteps)).not.toBeNull();
   });
 });

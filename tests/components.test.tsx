@@ -52,7 +52,8 @@ const claim = (over: Partial<Claim> = {}): Claim => ({
 
 describe("ConfidenceBadge", () => {
   it.each([
-    ["verified", "Verified"],
+    ["tested", "Tested"],
+    ["verified", "Documented"],
     ["inferred", "Inferred"],
     ["unknown", "Unknown"],
   ] as const)("shows the word %s, so meaning never depends on colour", (confidence, label) => {
@@ -61,15 +62,15 @@ describe("ConfidenceBadge", () => {
     expect(html).toContain("<svg"); // and an icon
   });
 
-  it("gives Unknown a dashed border, distinct from Verified and Inferred", () => {
+  it("gives Unknown a dashed border, distinct from Documented and Inferred", () => {
     expect(renderToStaticMarkup(<ConfidenceBadge confidence="unknown" />)).toContain("border-dashed");
     expect(renderToStaticMarkup(<ConfidenceBadge confidence="verified" />)).not.toContain("border-dashed");
     expect(renderToStaticMarkup(<ConfidenceBadge confidence="inferred" />)).not.toContain("border-dashed");
   });
 
-  it("legend explains all three labels", () => {
+  it("legend explains all four labels", () => {
     const html = renderToStaticMarkup(<ConfidenceLegend />);
-    for (const word of ["Verified", "Inferred", "Unknown"]) expect(html).toContain(word);
+    for (const word of ["Tested", "Documented", "Inferred", "Unknown"]) expect(html).toContain(word);
   });
 });
 
@@ -77,7 +78,7 @@ describe("ClaimItem", () => {
   it("renders the text, the label and source links that open safely in a new tab", () => {
     const html = renderToStaticMarkup(<ClaimItem claim={claim()} sources={[official]} />);
     expect(html).toContain("Some claim text.");
-    expect(html).toContain('aria-label="Verified"');
+    expect(html).toContain('aria-label="Documented"');
     expect(html).toContain('href="https://docs.example.com/a"');
     expect(html).toContain('target="_blank"');
     expect(html).toContain('rel="noopener noreferrer"');
@@ -399,15 +400,15 @@ describe.each(entries.map((e) => [e.slug, e.guide] as const))("GuideView: %s", (
     expect(count).toBe(isExample ? 1 : 0);
   });
 
-  it("shows Verified as a tick with an accessible name, and as a word only in the evidence block", () => {
-    expect(html).toContain('aria-label="Verified"');
+  it("shows Documented as a tick with an accessible name, and as a word only in the evidence block", () => {
+    expect(html).toContain('aria-label="Documented"');
     const withoutEvidence = html.replace(/<section id="evidence"[\s\S]*?<\/section>/, "");
     let visible = collapse(withoutEvidence);
     for (const c of allClaims(guide)) {
       const { lead, rest } = splitLead(c.text);
       for (const part of [lead, rest ?? "", c.text]) if (part) visible = visible.replace(collapse(part), "");
     }
-    expect(visible).not.toMatch(/\bVerified\b/);
+    expect(visible).not.toMatch(/\bDocumented\b/);
   });
 
   it("shows the name, the Curated badge, a review date, OAuth support and what was tested", () => {
@@ -502,7 +503,7 @@ describe("GuideView: edge cases", () => {
     const html = renderToStaticMarkup(<GuideView guide={guide} />);
     for (const id of [...SECTION_IDS, "open-questions"]) expect(html).toContain(sectionMarker(id));
     expect(html).not.toContain("No source: not established.");
-    expect(html).not.toContain('aria-label="Verified"');
+    expect(html).not.toContain('aria-label="Documented"');
     expect(html).toContain("Not documented"); // an Unknown time says so once, with no second badge
     expect(html).toContain("No blockers found.");
     // Unknown prerequisites stay where they apply, as callouts that say how to check.
@@ -578,7 +579,7 @@ describe("trust banner, watch out, open questions, banners (docs/ux spec P0)", (
     const html = renderToStaticMarkup(<GuideView guide={generated} />);
     const meta = html.slice(html.indexOf(">Generated<"), html.indexOf('aria-labelledby="summary-title"'));
     expect(meta).toContain("OAuth supported");
-    expect(meta).not.toContain('aria-label="Verified"');
+    expect(meta).not.toContain('aria-label="Documented"');
   });
 
   it("keeps research gaps out of Could block you and Launch risks, and lists them under Not confirmed by the docs", () => {
@@ -641,9 +642,9 @@ describe("trust banner, watch out, open questions, banners (docs/ux spec P0)", (
 });
 
 describe("ConfidenceMark and did-you-mean", () => {
-  it("renders Verified as a tick with an accessible name, and Inferred and Unknown as different visible labels", () => {
+  it("renders Documented as a tick with an accessible name, and Inferred and Unknown as different visible labels", () => {
     const v = renderToStaticMarkup(<ConfidenceMark confidence="verified" />);
-    expect(v).toContain('aria-label="Verified"');
+    expect(v).toContain('aria-label="Documented"');
     expect(v).toContain("<svg");
     expect(collapse(v)).toBe("");
     const i = renderToStaticMarkup(<ConfidenceMark confidence="inferred" />);

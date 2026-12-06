@@ -4,6 +4,7 @@ import {
   TESTING_STATEMENT,
   allClaims,
   countClaims,
+  curatedGuideIssues,
   generateRequestSchema,
   guideSchema,
   llmGuideOutputSchema,
@@ -304,7 +305,7 @@ describe("guideSchema: time estimates, counts and metadata", () => {
   });
 
   it("tallies claims by confidence", () => {
-    expect(countClaims(validGuide())).toEqual({ verified: 7, inferred: 3, unknown: 2 });
+    expect(countClaims(validGuide())).toEqual({ tested: 0, verified: 7, inferred: 3, unknown: 2 });
     expect(allClaims(validGuide())).toHaveLength(12);
   });
 
@@ -357,6 +358,8 @@ describe("llmGuideOutputSchema", () => {
         paths: [],
         pathTag: "",
         unknowns: [],
+        owner: "you",
+        ownerReason: "Needs your developer account.",
       },
     ],
     scopes: [{ scope: "read", purpose: claim, reviewImpact: "none" }],
@@ -472,5 +475,37 @@ describe("generateRequestSchema", () => {
     ["an unexpected field", { input: "Notion", extra: 1 }],
   ])("rejects %s", (_label, body) => {
     expect(generateRequestSchema.safeParse(body).success).toBe(false);
+  });
+});
+
+describe("Tested claims and step owners", () => {
+  const RUN_MESSAGE = "A Tested claim needs its agent run record, and only a Tested claim has one";
+  const run = { at: "2026-12-06T10:00:00Z", command: "curl -X POST https://example.com/token", output: "400" };
+
+  it("rejects a Tested claim without a run record", () => {
+    expect(issues(build((g) => (g.readiness.rationale.confidence = "tested")))).toContain(RUN_MESSAGE);
+  });
+
+  it("rejects a run record on a claim that is not Tested", () => {
+    expect(issues(build((g) => (g.readiness.rationale.run = run)))).toContain(RUN_MESSAGE);
+  });
+
+  it("accepts a Tested claim with its run record, and counts it", () => {
+    const guide = build((g) => {
+      g.readiness.rationale.confidence = "tested";
+      g.readiness.rationale.run = run;
+    });
+    expect(issues(guide)).toEqual([]);
+    expect(countClaims(guide as Guide).tested).toBe(1);
+  });
+
+  it("curated guides need an owner on every step, and a reason when an agent cannot do it", () => {
+    const guide = structuredClone(validGuide());
+    guide.setupSteps[0].owner = undefined;
+    expect(curatedGuideIssues(guide)).toContain("setupSteps.0: missing owner (agent, you or provider)");
+    guide.setupSteps[0].owner = "you";
+    expect(curatedGuideIssues(guide)).toContain("setupSteps.0: a step an agent cannot do needs ownerReason");
+    guide.setupSteps[0].owner = "agent";
+    expect(curatedGuideIssues(guide).filter((i) => i.startsWith("setupSteps.0:") && i.includes("owner"))).toEqual([]);
   });
 });

@@ -81,7 +81,7 @@ describe.each([
   });
 
   it("stored claim counts equal the actual counts, and every count is positive for Verified", () => {
-    expect(guide.agentAssessment.counts).toEqual(countClaims(guide));
+    expect({ tested: 0, ...guide.agentAssessment.counts }).toEqual(countClaims(guide));
     expect(guide.agentAssessment.counts.verified).toBeGreaterThan(0);
   });
 

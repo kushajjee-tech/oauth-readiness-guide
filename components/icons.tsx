@@ -28,6 +28,13 @@ export const CheckIcon = (p: P) => (
     <path d="M3 8.5l3.2 3L13 4.5" />
   </Icon>
 );
+/** A terminal prompt: an agent ran it. */
+export const TestedIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M3 5l3 3-3 3" />
+    <path d="M8 11.5h5" />
+  </Icon>
+);
 /** "About": a tilde, for estimates that are reasoned rather than stated. */
 export const TildeIcon = (p: P) => (
   <Icon {...p}>

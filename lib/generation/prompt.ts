@@ -35,7 +35,8 @@ How to write the guide (the reader has no prior knowledge of this provider and w
 19. One home per fact: an install threshold appears only in timeEstimate.externalWaiting.threshold and the approval section. Leave timeEstimate.activeSetup.threshold as "".
 20. timeEstimate.activeSetup is the hands-on time from zero to a first successful API call with a user-authorized token in a test account, including running a sample OAuth backend. Label it "inferred" unless a source states it.
 21. For each scope set reviewImpact: "none", "sensitive review", "enhanced review", "restricted + assessment" or "tier-limited".
-22. No generic OAuth explanations: only what is specific to this provider.`;
+22. No generic OAuth explanations: only what is specific to this provider.
+23. Give every step an "owner": "agent" when a coding agent with a terminal could do it once the developer is signed in (running a CLI, starting the sample backend, editing config, exchanging codes, calling the API); "you" when it needs the developer's login in a web console, their approval of an install, a payment method or their acceptance of terms; "provider" when the provider does it (for example a review). For "you" and "provider" give "ownerReason", a short phrase on why an agent cannot do it (for example "needs your Slack login"); use "" for "agent". Never claim an agent has done anything.`;
 
 /** Page text can contain "</source>" or other markup; "<" is replaced so it cannot close the block. */
 const defang = (text: string) => text.replaceAll("<", "‹").replaceAll(">", "›");

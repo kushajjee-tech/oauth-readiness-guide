@@ -133,6 +133,13 @@ export function buildVerifiedGuide(input: VerifyInput): Guide {
     return kept.length > 0 && kept.length < pathIds.size ? kept : undefined;
   };
 
+  // Who does a step. A step the model gives to "you" or the provider without a reason keeps its
+  // owner; a bare "agent" never carries a reason.
+  const ownerOf = (s: (typeof output.setupSteps)[number]) => {
+    if (!s.owner) return {};
+    const reason = s.ownerReason?.trim();
+    return s.owner === "agent" || !reason ? { owner: s.owner } : { owner: s.owner, ownerReason: reason.slice(0, 120) };
+  };
   const steps = output.setupSteps
     .filter((s) => s.title.trim())
     .sort((a, b) => a.order - b.order)
@@ -149,6 +156,7 @@ export function buildVerifiedGuide(input: VerifyInput): Guide {
         ...(cleanCode(s.code ?? []) ? { code: cleanCode(s.code ?? []) } : {}),
         ...(stepPaths ? { paths: stepPaths, pathTag: s.pathTag?.trim() || "Some paths only" } : {}),
         ...(unknowns.length > 0 ? { unknowns } : {}),
+        ...ownerOf(s),
       };
     });
   const scopes = output.scopes

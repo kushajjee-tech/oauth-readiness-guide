@@ -1,7 +1,8 @@
 import Link from "next/link";
-import type { Claim, Guide, PhasedClaim } from "@/lib/guide-schema";
+import type { Claim, Guide, PhasedClaim, StepOwner } from "@/lib/guide-schema";
 import { countClaims } from "@/lib/guide-schema";
 import {
+  OWNER_LABEL,
   hasPhases,
   isExecutableStep,
   isRelease,
@@ -16,7 +17,7 @@ import { TRUST_LABEL, type LibraryMeta, type Trust } from "@/lib/library";
 import { formatDateShort, hostLabel, splitOptionalTitle } from "@/lib/utils";
 import { AnchorOpener } from "./AnchorOpener";
 import { APPROVAL_SHORT, Badge, approvalTone, difficultyTone } from "./Badge";
-import { ClaimItem, SourceChips, UnknownCallout } from "./ClaimItem";
+import { AgentRunRecord, ClaimItem, SourceChips, UnknownCallout } from "./ClaimItem";
 import { CodeBlock } from "./CodeBlock";
 import { StepDetails } from "./StepDetails";
 import { ConfidenceLegend, ConfidenceMark } from "./ConfidenceBadge";
@@ -161,6 +162,7 @@ function StepBody({ step, sources }: { step: Step; sources: Guide["sources"] }) 
           </span>
         </p>
       )}
+      {step.detail.run && <AgentRunRecord run={step.detail.run} />}
       {visibleCode.map((block, i) => (
         <CodeBlock key={i} block={block} />
       ))}
@@ -210,6 +212,7 @@ function StepList({ steps, sources }: { steps: Step[]; sources: Guide["sources"]
                 {optional && <Badge tone="neutral">Optional</Badge>}
                 {step.pathTag && <Badge tone="neutral">{step.pathTag}</Badge>}
               </h3>
+              {step.owner && <OwnerLine owner={step.owner} reason={step.ownerReason} />}
               <div className="mt-0.5">
                 <StepBody step={step} sources={sources} />
               </div>
@@ -218,6 +221,19 @@ function StepList({ steps, sources }: { steps: Step[]; sources: Guide["sources"]
         );
       })}
     </ol>
+  );
+}
+
+/** Who does a step: an Agent / You / Provider chip, and why an agent cannot when it cannot. */
+function OwnerLine({ owner, reason }: { owner: StepOwner; reason?: string }) {
+  return (
+    <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+      <span className="sr-only">Who does it: </span>
+      <Badge tone={owner === "agent" ? "accent" : owner === "provider" ? "warn" : "neutral"} className="px-1.5 py-0 text-[11px] leading-5">
+        {OWNER_LABEL[owner]}
+      </Badge>
+      {reason && <span>{reason}</span>}
+    </p>
   );
 }
 
@@ -537,7 +553,7 @@ export function GuideView({
 
           <ReferenceRow
             id="assessment"
-            summary={`Claims: ${counts.verified} Verified · ${counts.inferred} Inferred · ${counts.unknown} Unknown`}
+            summary={`Claims: ${counts.tested} Tested · ${counts.verified} Documented · ${counts.inferred} Inferred · ${counts.unknown} Unknown`}
           >
             <div className="flex flex-col gap-5">
               <dl className="grid gap-px overflow-hidden rounded-lg border border-line bg-line text-sm sm:grid-cols-2">

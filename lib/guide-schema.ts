@@ -21,7 +21,15 @@ export const TESTING_STATEMENT =
 /* Shared vocabulary                                                           */
 /* -------------------------------------------------------------------------- */
 
-export const CONFIDENCE_LEVELS = ["verified", "inferred", "unknown"] as const;
+/**
+ * Evidence labels (docs/ux-spec.md "Evidence labels"). Shown as Tested, Documented, Inferred
+ * and Unknown. The stored value "verified" is shown as Documented: the official docs state it.
+ * "tested" means an agent did it and saw the result; it is set by the server from an agent
+ * run, never by the model, and always carries that run's record.
+ */
+export const CONFIDENCE_LEVELS = ["tested", "verified", "inferred", "unknown"] as const;
+/** The labels the model may use. "tested" only ever comes from a recorded agent run. */
+export const LLM_CONFIDENCE_LEVELS = ["verified", "inferred", "unknown"] as const;
 export const DIFFICULTY_LEVELS = ["Easy", "Medium", "Hard"] as const;
 export const APPROVAL_VALUES = ["yes", "no", "conditional", "unknown"] as const;
 export const OAUTH_SUPPORT_VALUES = ["supported", "not_established"] as const;
@@ -39,6 +47,14 @@ const sourceIdSchema = z.string().regex(/^S\d+$/, 'Source id must look like "S1"
 
 const nonEmpty = z.string().trim().min(1);
 
+/** What an agent actually ran for a Tested claim, and when. */
+export const agentRunSchema = z.strictObject({
+  at: z.iso.datetime(),
+  command: nonEmpty,
+  output: z.string().trim().min(1).max(2000),
+});
+export type AgentRun = z.infer<typeof agentRunSchema>;
+
 export const claimSchema = z.strictObject({
   text: nonEmpty,
   confidence: z.enum(CONFIDENCE_LEVELS),
@@ -46,6 +62,8 @@ export const claimSchema = z.strictObject({
   // One actionable sentence telling the developer how to settle an Unknown. Required on every
   // Unknown claim of a curated guide (see curatedGuideIssues); generated guides get one from the server.
   howToCheck: nonEmpty.optional(),
+  // Tested claims only: what the agent ran and what came back.
+  run: agentRunSchema.optional(),
 });
 export type Claim = z.infer<typeof claimSchema>;
 
@@ -62,6 +80,10 @@ const phaseSchema = z.enum(PHASES);
 
 /** How much a risk matters. blocker: stops the build, installs or listing on that path. delay: costs time. note: worth knowing. */
 export const SEVERITIES = ["blocker", "delay", "note"] as const;
+
+/** Who does a step (docs/ux-spec.md "Mark who does each step"). */
+export const STEP_OWNERS = ["agent", "you", "provider"] as const;
+export type StepOwner = (typeof STEP_OWNERS)[number];
 export type Severity = (typeof SEVERITIES)[number];
 
 /** A copyable snippet shown under a step or prerequisite. At most 15 lines. */
@@ -122,6 +144,8 @@ const timeEstimateSchema = z.strictObject({
 });
 
 const countsSchema = z.strictObject({
+  // Absent on guides stored before agent runs existed, which have no Tested claims.
+  tested: z.number().int().min(0).optional(),
   verified: z.number().int().min(0),
   inferred: z.number().int().min(0),
   unknown: z.number().int().min(0),
@@ -181,6 +205,11 @@ const guideShapeSchema = z.strictObject({
       pathTag: nonEmpty.optional(),
       // Unknowns that affect this step, shown inline with how to check them.
       unknowns: z.array(claimSchema).optional(),
+      // Who can do the step: a coding agent with a terminal (once you are signed in), you, or the
+      // provider. Required on curated guides. A judgement from the docs, not a test.
+      owner: z.enum(STEP_OWNERS).optional(),
+      // Why an agent cannot do it ("needs your HubSpot login"). Set when the owner is not the agent.
+      ownerReason: nonEmpty.optional(),
     }),
   ),
   // 5. Permissions & Scopes
@@ -257,6 +286,10 @@ export const guideSchema = guideShapeSchema.superRefine((guide, ctx) => {
         "confidence",
       ]);
     }
+    // Tested means an agent ran it: the run record is the evidence, and only Tested claims have one.
+    if ((claim.confidence === "tested") !== (claim.run !== undefined)) {
+      issue("A Tested claim needs its agent run record, and only a Tested claim has one", [...path, "run"]);
+    }
   }
 
   // Time estimates may only be "documented" when the claim itself is Verified.
@@ -275,12 +308,13 @@ export const guideSchema = guideShapeSchema.superRefine((guide, ctx) => {
   const actual = countClaims(guide);
   const stored = guide.agentAssessment.counts;
   if (
+    actual.tested !== (stored.tested ?? 0) ||
     actual.verified !== stored.verified ||
     actual.inferred !== stored.inferred ||
     actual.unknown !== stored.unknown
   ) {
     issue(
-      `Counts do not match claims (expected verified ${actual.verified}, inferred ${actual.inferred}, unknown ${actual.unknown})`,
+      `Counts do not match claims (expected tested ${actual.tested}, verified ${actual.verified}, inferred ${actual.inferred}, unknown ${actual.unknown})`,
       ["agentAssessment", "counts"],
     );
   }
@@ -330,7 +364,7 @@ export function allClaims(guide: Guide): Claim[] {
 
 /** How many claims carry each confidence label. */
 export function countClaims(guide: Guide): Record<Confidence, number> {
-  const counts: Record<Confidence, number> = { verified: 0, inferred: 0, unknown: 0 };
+  const counts: Record<Confidence, number> = { tested: 0, verified: 0, inferred: 0, unknown: 0 };
   for (const claim of allClaims(guide)) counts[claim.confidence] += 1;
   return counts;
 }
@@ -344,7 +378,7 @@ export function countClaims(guide: Guide): Record<Confidence, number> {
 // (minLength, minItems, format, pattern, ...). Validation happens in `guideSchema`.
 const llmClaimSchema = z.object({
   text: z.string(),
-  confidence: z.enum(CONFIDENCE_LEVELS),
+  confidence: z.enum(LLM_CONFIDENCE_LEVELS),
   sourceIds: z.array(z.string()), // "S1".."S5"; the server drops ids it did not provide
   howToCheck: z.string(), // for "unknown" claims: one actionable sentence; "" otherwise
 });
@@ -402,6 +436,8 @@ export const llmGuideOutputSchema = z.object({
       paths: z.array(z.string()), // [] when the step applies to every path
       pathTag: z.string(),
       unknowns: z.array(llmClaimSchema),
+      owner: z.enum(STEP_OWNERS),
+      ownerReason: z.string(), // why an agent cannot do it; "" when the owner is "agent"
     }),
   ),
   scopes: z.array(
@@ -466,6 +502,10 @@ export function curatedGuideIssues(guide: Guide): string[] {
     if (!step.outcome) issues.push(`setupSteps.${i}: missing outcome ("Done when")`);
     for (const id of step.paths ?? []) if (!ids.has(id)) issues.push(`setupSteps.${i}.paths: unknown path "${id}"`);
     if (step.paths && !step.pathTag) issues.push(`setupSteps.${i}: a step limited to some paths needs a pathTag`);
+    if (!step.owner) issues.push(`setupSteps.${i}: missing owner (agent, you or provider)`);
+    if (step.owner && step.owner !== "agent" && !step.ownerReason) {
+      issues.push(`setupSteps.${i}: a step an agent cannot do needs ownerReason`);
+    }
   });
   guide.blockers.forEach((b, i) => {
     for (const id of b.paths ?? []) if (!ids.has(id)) issues.push(`blockers.${i}.paths: unknown path "${id}"`);

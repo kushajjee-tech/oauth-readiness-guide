@@ -151,7 +151,9 @@
         ]
       },
       "outcome": "the app's settings page opens.",
-      "notes": "If a pop-up appears, click Create Anyway. You can distribute the app to other workspaces later."
+      "notes": "If a pop-up appears, click Create Anyway. You can distribute the app to other workspaces later.",
+      "owner": "you",
+      "ownerReason": "needs your Slack login in app settings"
     },
     {
       "order": 2,
@@ -166,7 +168,9 @@
         ]
       },
       "outcome": "your scopes are listed under Bot Token Scopes.",
-      "notes": "Bot tokens use granular permissions, so request only what you need. Use user-token scopes only when the app must act as a specific user."
+      "notes": "Bot tokens use granular permissions, so request only what you need. Use user-token scopes only when the app must act as a specific user.",
+      "owner": "you",
+      "ownerReason": "done in app settings"
     },
     {
       "order": 3,
@@ -187,7 +191,9 @@
         }
       ],
       "outcome": "a bot token appears under OAuth Tokens.",
-      "notes": "After changing scopes, use Reinstall to Workspace on the Install App page."
+      "notes": "After changing scopes, use Reinstall to Workspace on the Install App page.",
+      "owner": "you",
+      "ownerReason": "you approve the install"
     },
     {
       "order": 4,
@@ -216,7 +222,9 @@
           ],
           "howToCheck": "Use an HTTPS tunnel URL as the Redirect URL; try http://localhost only if you want to avoid the tunnel."
         }
-      ]
+      ],
+      "owner": "you",
+      "ownerReason": "done in app settings"
     },
     {
       "order": 5,
@@ -241,7 +249,8 @@
         }
       ],
       "outcome": "Slack's consent screen shows your app name and scopes.",
-      "notes": "Use user_scope for user-token scopes. state lets you detect forged redirects."
+      "notes": "Use user_scope for user-token scopes. state lets you detect forged redirects.",
+      "owner": "agent"
     },
     {
       "order": 6,
@@ -266,7 +275,8 @@
         }
       ],
       "outcome": "the response contains the bot access_token (xoxb-…).",
-      "notes": "Treat a state mismatch as a forgery. If you sent redirect_uri in step 5, send the same value here or you get bad_redirect_uri. User tokens, if requested, are under authed_user."
+      "notes": "Treat a state mismatch as a forgery. If you sent redirect_uri in step 5, send the same value here or you get bad_redirect_uri. User tokens, if requested, are under authed_user.",
+      "owner": "agent"
     },
     {
       "order": 7,
@@ -285,7 +295,8 @@
           "S9"
         ]
       },
-      "outcome": "tokens are saved per workspace, outside your code."
+      "outcome": "tokens are saved per workspace, outside your code.",
+      "owner": "agent"
     },
     {
       "order": 8,
@@ -303,7 +314,9 @@
           "S6"
         ]
       },
-      "outcome": "an Add to Slack button and a shareable install URL appear."
+      "outcome": "an Add to Slack button and a shareable install URL appear.",
+      "owner": "you",
+      "ownerReason": "done in app settings"
     },
     {
       "order": 9,
@@ -321,7 +334,9 @@
           "S8"
         ]
       },
-      "outcome": "the submission shows as in review."
+      "outcome": "the submission shows as in review.",
+      "owner": "you",
+      "ownerReason": "you submit it; Slack then reviews it"
     }
   ],
   "scopes": [

@@ -1,4 +1,4 @@
-import type { Claim, Source } from "@/lib/guide-schema";
+import type { AgentRun, Claim, Source } from "@/lib/guide-schema";
 import { DEFAULT_HOW_TO_CHECK, splitLead } from "@/lib/guide-view";
 import { hostLabel } from "@/lib/utils";
 import { ConfidenceMark } from "./ConfidenceBadge";
@@ -90,4 +90,33 @@ export function UnknownCallout({ claim, sources }: { claim: Claim; sources: Sour
       )}
     </div>
   );
+}
+
+/**
+ * The record behind a Tested claim: what the agent ran, what came back, and when. Shown under
+ * the claim, so "Tested" is never a bare label (docs/ux-spec.md "Steps run by an agent show
+ * what the agent did").
+ */
+export function AgentRunRecord({ run }: { run: AgentRun }) {
+  return (
+    <div className="mt-2 rounded-md border border-ok-line bg-surface-muted px-3 py-2 text-sm [overflow-wrap:anywhere]">
+      <p className="text-xs text-muted">
+        <span className="font-medium text-ok">Agent run</span> · {formatDateTime(run.at)}
+      </p>
+      <pre className="mt-1 overflow-x-auto font-mono text-[12.5px] leading-normal">
+        <code>{run.command}</code>
+      </pre>
+      <pre className="mt-1 max-h-40 overflow-auto font-mono text-[12px] leading-normal text-muted">
+        <code>{run.output}</code>
+      </pre>
+    </div>
+  );
+}
+
+/** "6 Dec 2026, 10:42 UTC": runs are dated precisely, in one time zone for every reader. */
+function formatDateTime(iso: string): string {
+  const d = new Date(iso);
+  const date = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const time = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "UTC" });
+  return `${date}, ${time} UTC`;
 }

@@ -154,7 +154,9 @@
         }
       ],
       "outcome": "the Drive API shows as enabled for the project.",
-      "notes": "Google's OAuth policies require separate projects for testing and production, so expect to repeat this in a production project later."
+      "notes": "Google's OAuth policies require separate projects for testing and production, so expect to repeat this in a production project later.",
+      "owner": "you",
+      "ownerReason": "needs your Google sign-in"
     },
     {
       "order": 2,
@@ -168,7 +170,9 @@
         ]
       },
       "outcome": "Audience shows Publishing status Testing (External) and lists your test users.",
-      "notes": "The consent screen configuration cannot be removed after you create it."
+      "notes": "The consent screen configuration cannot be removed after you create it.",
+      "owner": "you",
+      "ownerReason": "a person accepts Google's user data policy"
     },
     {
       "order": 3,
@@ -193,7 +197,9 @@
           ],
           "howToCheck": "Describe the use case in the verification request."
         }
-      ]
+      ],
+      "owner": "you",
+      "ownerReason": "done in the Google Cloud console"
     },
     {
       "order": 4,
@@ -208,7 +214,9 @@
         ]
       },
       "outcome": "the client ID and client secret are shown.",
-      "notes": "For local testing Google allows a redirect URI such as http://localhost:8080; production redirect URIs must use HTTPS."
+      "notes": "For local testing Google allows a redirect URI such as http://localhost:8080; production redirect URIs must use HTTPS.",
+      "owner": "you",
+      "ownerReason": "done in the Google Cloud console"
     },
     {
       "order": 5,
@@ -228,7 +236,8 @@
         }
       ],
       "outcome": "Google's consent screen shows your app and the Drive scope.",
-      "notes": "redirect_uri must exactly match an authorized redirect URI, including scheme, case and trailing slash, or Google returns redirect_uri_mismatch."
+      "notes": "redirect_uri must exactly match an authorized redirect URI, including scheme, case and trailing slash, or Google returns redirect_uri_mismatch.",
+      "owner": "agent"
     },
     {
       "order": 6,
@@ -248,7 +257,8 @@
         }
       ],
       "outcome": "the response has access_token, expires_in and refresh_token.",
-      "notes": "A refresh token is returned only when you set access_type=offline. To get a new one, the user must revoke the existing grant or you must send prompt=consent in the authorization request."
+      "notes": "A refresh token is returned only when you set access_type=offline. To get a new one, the user must revoke the existing grant or you must send prompt=consent in the authorization request.",
+      "owner": "agent"
     },
     {
       "order": 7,
@@ -261,7 +271,8 @@
           "S5"
         ]
       },
-      "outcome": "a Drive API call returns your files and a refresh returns a new access token."
+      "outcome": "a Drive API call returns your files and a refresh returns a new access token.",
+      "owner": "agent"
     },
     {
       "order": 8,
@@ -280,7 +291,9 @@
           "S9"
         ]
       },
-      "outcome": "each test user completes consent and the app reads their files."
+      "outcome": "each test user completes consent and the app reads their files.",
+      "owner": "you",
+      "ownerReason": "each test user signs in and consents"
     },
     {
       "order": 9,
@@ -309,7 +322,9 @@
           ],
           "howToCheck": "Ask a CASA assessor for a quote and timeline before you commit to a restricted scope."
         }
-      ]
+      ],
+      "owner": "you",
+      "ownerReason": "you submit it; Google then reviews it"
     }
   ],
   "scopes": [

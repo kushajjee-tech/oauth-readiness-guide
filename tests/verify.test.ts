@@ -251,8 +251,8 @@ describe("template fields from the model (paths, outcomes, severities, Unknowns)
   it("gives every Unknown a way to check it, and keeps a threshold only on provider waiting", () => {
     const output = llmOutput() as LlmGuideOutput;
     output.timeEstimate.activeSetup.threshold = "from zero to a first API call";
-    output.timeEstimate.externalWaiting = { range: "2 weeks", basis: "documented", claim: { ...claim(), howToCheck: "" }, threshold: "3 installs" };
-    output.blockers = [{ ...claim({ confidence: "unknown", sourceIds: [] }), howToCheck: "", phase: "build", severity: "blocker", paths: [], watchOut: "" }];
+    output.timeEstimate.externalWaiting = { range: "2 weeks", basis: "documented", claim: { ...(claim() as LlmGuideOutput["readiness"]["rationale"]), howToCheck: "" }, threshold: "3 installs" };
+    output.blockers = [{ ...(claim({ confidence: "unknown", sourceIds: [] }) as LlmGuideOutput["readiness"]["rationale"]), howToCheck: "", phase: "build", severity: "blocker", paths: [], watchOut: "" }];
     const guide = build(output);
     expect(guide.timeEstimate.activeSetup.threshold).toBeUndefined();
     expect(guide.timeEstimate.externalWaiting.threshold).toBe("3 installs");

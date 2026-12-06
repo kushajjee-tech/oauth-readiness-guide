@@ -186,7 +186,9 @@
         }
       ],
       "outcome": "the test account is listed under Test accounts.",
-      "notes": "Developer test accounts are free; you can create up to 10. The app creation guide was written against CLI v7.6.0."
+      "notes": "Developer test accounts are free; you can create up to 10. The app creation guide was written against CLI v7.6.0.",
+      "owner": "you",
+      "ownerReason": "needs your HubSpot login"
     },
     {
       "order": 2,
@@ -207,7 +209,8 @@
         }
       ],
       "outcome": "the server responds on localhost:3000.",
-      "notes": "The README uses yarn. SCOPE in .env is optional and defaults to crm.objects.contacts.read. The callback path comes from the create-an-app page; the README itself does not name it."
+      "notes": "The README uses yarn. SCOPE in .env is optional and defaults to crm.objects.contacts.read. The callback path comes from the create-an-app page; the README itself does not name it.",
+      "owner": "agent"
     },
     {
       "order": 3,
@@ -227,7 +230,8 @@
           "lang": "bash"
         }
       ],
-      "outcome": "the project folder contains app-hsmeta.json."
+      "outcome": "the project folder contains app-hsmeta.json.",
+      "owner": "agent"
     },
     {
       "order": 4,
@@ -249,7 +253,8 @@
         }
       ],
       "outcome": "the file is saved with your redirect URL and scopes.",
-      "notes": "An OAuth app needs 1 to 20 redirect URLs. Production redirect URLs must use HTTPS; http://localhost is allowed for testing and IP addresses are not supported. Put tier-limited scopes in optionalScopes."
+      "notes": "An OAuth app needs 1 to 20 redirect URLs. Production redirect URLs must use HTTPS; http://localhost is allowed for testing and IP addresses are not supported. Put tier-limited scopes in optionalScopes.",
+      "owner": "agent"
     },
     {
       "order": 5,
@@ -268,7 +273,8 @@
           "lang": "bash"
         }
       ],
-      "outcome": "the build succeeds."
+      "outcome": "the build succeeds.",
+      "owner": "agent"
     },
     {
       "order": 6,
@@ -287,7 +293,9 @@
           "lang": "bash"
         }
       ],
-      "outcome": "the backend starts with the credentials loaded."
+      "outcome": "the backend starts with the credentials loaded.",
+      "owner": "you",
+      "ownerReason": "the secret is shown in HubSpot's web app"
     },
     {
       "order": 7,
@@ -310,7 +318,9 @@
           "lang": "text",
           "detailsOnly": true
         }
-      ]
+      ],
+      "owner": "you",
+      "ownerReason": "you approve the install in HubSpot"
     },
     {
       "order": 8,
@@ -332,7 +342,8 @@
         }
       ],
       "outcome": "the response has access_token, refresh_token and expires_in: 1800.",
-      "notes": "The app appears as a Connected App only after this exchange. The v3 path is the one the OAuth guide and quickstart use."
+      "notes": "The app appears as a Connected App only after this exchange. The v3 path is the one the OAuth guide and quickstart use.",
+      "owner": "agent"
     },
     {
       "order": 9,
@@ -347,7 +358,8 @@
           "S17"
         ]
       },
-      "outcome": "a CRM call returns 200 and a refresh returns a new access token."
+      "outcome": "a CRM call returns 200 and a refresh returns a new access token.",
+      "owner": "agent"
     },
     {
       "order": 10,
@@ -361,7 +373,9 @@
           "S6"
         ]
       },
-      "outcome": "the install completes in your production account."
+      "outcome": "the install completes in your production account.",
+      "owner": "you",
+      "ownerReason": "you approve the install in HubSpot"
     },
     {
       "order": 11,
@@ -380,7 +394,9 @@
         "marketplace"
       ],
       "pathTag": "Marketplace only",
-      "outcome": "the listing shows as submitted for review."
+      "outcome": "the listing shows as submitted for review.",
+      "owner": "you",
+      "ownerReason": "a person signs the Acceptable Use Policy; HubSpot then reviews the listing"
     }
   ],
   "scopes": [

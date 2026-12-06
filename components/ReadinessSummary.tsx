@@ -1,5 +1,14 @@
 import type { Guide } from "@/lib/guide-schema";
-import { couldBlock, officialSourceCount, shortTimeRange, splitLead, timeRangeNote, unknownsWithPlace } from "@/lib/guide-view";
+import {
+  OWNER_LABEL,
+  couldBlock,
+  officialSourceCount,
+  shortTimeRange,
+  splitLead,
+  timeRangeNote,
+  unknownsWithPlace,
+  whoDoesWhat,
+} from "@/lib/guide-view";
 import { APPROVAL_SHORT, Badge, approvalTone, difficultyTone } from "./Badge";
 import { SourceChips } from "./ClaimItem";
 import { ConfidenceMark } from "./ConfidenceBadge";
@@ -132,6 +141,7 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
   const blockers = couldBlock(guide);
   const openCount = unknownsWithPlace(guide).length;
   const official = officialSourceCount(guide);
+  const who = whoDoesWhat(guide.setupSteps);
 
   return (
     <section id="summary" aria-labelledby="summary-title" className="overflow-hidden rounded-xl border border-line bg-surface shadow-sm">
@@ -179,6 +189,23 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
         </p>
       )}
 
+      {who && (
+        <div id="who-does-what" className="border-t border-line p-3 sm:p-4">
+          <h3 className={MICRO_LABEL}>Who does what</h3>
+          <p className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[15px] leading-relaxed">
+            {(["agent", "you", "provider"] as const).map((owner) => (
+              <span key={owner}>
+                <span className="font-medium">{OWNER_LABEL[owner]}</span> {who.counts[owner]}
+              </span>
+            ))}
+            <a href="#setup" className={`text-xs ${LINK}`}>
+              Steps
+            </a>
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-muted [overflow-wrap:anywhere]">{who.handoff}</p>
+        </div>
+      )}
+
       <div id="next-action" className="scroll-mt-24 border-t border-accent-line bg-accent-soft/60 p-4 sm:p-5">
         <h3 className={`${MICRO_LABEL} !text-accent`}>Do this next</h3>
         <p className="mt-1.5 text-base leading-relaxed [overflow-wrap:anywhere]">
@@ -218,7 +245,7 @@ export function ReadinessSummary({ guide }: { guide: Guide }) {
 
       <p className="border-t border-line px-3 py-3 text-[13px] leading-relaxed text-muted sm:px-4">
         Researched {sources.length} {sources.length === 1 ? "page" : "pages"} ({official} official) · Nothing was tested
-        or registered for you · You do every step ·{" "}
+        or registered for you ·{" "}
         <a href="#evidence" className={LINK}>
           How we know
         </a>
