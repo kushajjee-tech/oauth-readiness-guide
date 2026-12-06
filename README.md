@@ -16,6 +16,7 @@ Pick an app and, in under a minute, see how hard its OAuth integration is, how m
   - **Unknown**: not established; the claim says how to check.
 - **Who does each step**: Agent, You or Provider, with the reason an agent can't do it. The summary says where an agent can take over.
 - **Trust badges**: Curated, Generated, or "Unlisted · low confidence". A generated guide is listed only when it has an official source and Documented answers on difficulty, approval and requirements. Otherwise it is reachable only by its link and marked noindex.
+- **Generate from anywhere.** The header's "Generate a guide" button opens a small dialog with its own box on any page, validates the input, and opens the new guide's progress page.
 - **First-time tour.** The first guide a visitor opens starts a four-step tour of how to read it; "How to read this guide" replays it. The home page shows a dismissible tip for new visitors.
 - **No sign-in.** Every guide is public; Copy link shares it.
 

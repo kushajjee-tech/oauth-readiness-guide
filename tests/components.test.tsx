@@ -4,6 +4,7 @@ import { AppCard, type DirectoryApp } from "@/components/AppCard";
 import { ClaimItem } from "@/components/ClaimItem";
 import { ConfidenceBadge, ConfidenceLegend, ConfidenceMark } from "@/components/ConfidenceBadge";
 import { HomeHint } from "@/components/HomeHint";
+import { SiteHeader } from "@/components/SiteHeader";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { DirectorySearch } from "@/components/DirectorySearch";
 import { GuideView } from "@/components/GuideView";
@@ -15,7 +16,7 @@ import { splitOptionalTitle } from "@/lib/utils";
 import { allClaims, countClaims, type Claim, type Guide, type Source } from "@/lib/guide-schema";
 
 // DirectorySearch calls useRouter, which needs the app router; unit tests have none.
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/guides/slack" }));
 
 // Display order of the page. The readiness panel and
 // next action come first; approval, scopes, difficulty and time reasoning are collapsed rows under
@@ -650,6 +651,24 @@ describe("trust banner, watch out, open questions, banners", () => {
     const panel = summary.slice(summary.indexOf('aria-labelledby="summary-title"'), summary.indexOf('<section id="prerequisites"'));
     expect(panel).toContain("Not documented");
     expect(collapse(panel)).not.toMatch(/Waiting on the provider\s*Not documented\s*Unknown/);
+  });
+});
+
+describe("header: Generate a guide", () => {
+  const html = renderToStaticMarkup(<SiteHeader />);
+
+  it("is a button that opens a dialog with its own box, not a link to somewhere else", () => {
+    expect(html).toContain(">Generate a guide</button>");
+    expect(html).not.toContain('href="/?generate=1"');
+    expect(html).toContain("<dialog");
+    expect(html).toContain("App name or website");
+    expect(html).toContain("Generate guide");
+    expect(html).toContain("Cancel");
+  });
+
+  it("keeps Guides as a link home", () => {
+    expect(html).toContain('href="/"');
+    expect(html).toContain(">Guides<");
   });
 });
 
