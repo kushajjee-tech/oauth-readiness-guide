@@ -13,6 +13,11 @@ const nextConfig: NextConfig = {
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
+  // Search and generation share one box on the home page (docs/ux-spec.md). Old /generate links
+  // land there; the query string (?q=Pendo) is passed through.
+  async redirects() {
+    return [{ source: "/generate", destination: "/", permanent: false }];
+  },
   turbopack: {
     rules: {
       "*.css": {

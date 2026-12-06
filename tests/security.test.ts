@@ -24,7 +24,7 @@ const clientFiles = files.filter((f) => /^\s*["']use client["']/m.test(f.text.sp
 describe("secrets stay on the server", () => {
   it("finds the client components it is meant to check", () => {
     expect(clientFiles.map((f) => f.path)).toEqual(
-      expect.arrayContaining(["components/GenerateForm.tsx", "components/DirectorySearch.tsx", "components/CopyLinkButton.tsx"]),
+      expect.arrayContaining(["components/LibraryStatus.tsx", "components/DirectorySearch.tsx", "components/CopyLinkButton.tsx"]),
     );
   });
 

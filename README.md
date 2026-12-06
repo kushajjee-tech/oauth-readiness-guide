@@ -16,6 +16,7 @@ Unknowns appear where they matter (in the step or prerequisite) with a "How to c
 
 - **Curated guides** for Slack, Google Drive and HubSpot, written from official documentation and stored as static JSON.
 - **Generated guides** for any other app or website: one Tavily search and one OpenAI call, checked by the server, and kept in a library at one permanent URL per app (`/guides/<slug>`, slug from the official domain, e.g. `pendo.io` → `pendo`). The URL works as soon as generation starts and shows progress until the guide is ready. A second request for the same app opens the saved guide at no cost; **Regenerate** writes a new version (it counts toward the hourly limit). Every version stays at `/generated/<id>`.
+- **One library, labelled by trust.** Curated and generated guides share one list and one box: typing filters the list, and the last result is always "Generate a guide for …". Badges say how far to trust each guide: **Curated** (hand-written from official docs), **Generated**, or **Unlisted · low confidence**. A generated guide is listed only if it has an official source and Verified answers on difficulty, approval and requirements (time estimates may be Inferred, since providers rarely document them); otherwise it stays reachable by its link. Sample (mock) guides are never listed.
 - **No sign-in.** Guides are public; Copy link shares one.
 
 > **Status:** MVP built and verified locally. It has **not been deployed yet**; see `docs/VALIDATION.md` for what was and was not tested.

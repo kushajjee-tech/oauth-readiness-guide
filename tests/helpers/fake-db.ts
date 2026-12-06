@@ -5,6 +5,7 @@
  * the guides table) but it is TypeScript, not PostgreSQL. It cannot prove that
  * supabase/schema.sql works: that needs a real Supabase project.
  */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 import { randomUUID } from "node:crypto";
 import type { GuideDb } from "@/lib/guide-store";
 import type { RpcClient } from "@/lib/rate-limit";
@@ -92,6 +93,33 @@ export function createFakeDb(now: () => number = Date.now): FakeDb {
           },
         }),
         select: (columns: string) => ({
+          // The home page listing: every row with a library record, newest first, with JSON paths picked out.
+          not: () => ({
+            order: () => ({
+              limit: async (count: number) => {
+                const error = takeFailure();
+                if (error) return { data: null, error };
+                const rows = [...guides.entries()]
+                  .filter(([, row]) => (row.guide as { library?: unknown }).library)
+                  .reverse()
+                  .slice(0, count)
+                  .map(([id, row]) => {
+                    const g = row.guide as Record<string, any>;
+                    return {
+                      id,
+                      created_at: row.created_at,
+                      library: g.library,
+                      app: g.app ?? null,
+                      difficulty: g.readiness?.difficulty ?? null,
+                      approval: g.approval?.required ?? null,
+                      setup: g.timeEstimate?.activeSetup ?? null,
+                      generatedAt: g.meta?.generatedAt ?? null,
+                    };
+                  });
+                return { data: columns.includes("app:guide->app") ? rows : null, error: null };
+              },
+            }),
+          }),
           eq: (_column: string, value: string) => ({
             maybeSingle: async () => {
               const error = takeFailure();

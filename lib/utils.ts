@@ -76,10 +76,10 @@ export function hostLabel(url: string): string {
   }
 }
 
-/** Where the "generate a guide" action goes, with the user's term pre-filled. */
+/** The one box for search and generation (the home page), with the user's term pre-filled. */
 export function generateHref(term?: string): string {
   const q = term?.trim();
-  return q ? `/generate?q=${encodeURIComponent(q)}` : "/generate";
+  return q ? `/?q=${encodeURIComponent(q)}` : "/?generate=1";
 }
 
 /* -------------------------------------------------------------------------- */

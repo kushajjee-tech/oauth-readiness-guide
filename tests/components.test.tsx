@@ -129,28 +129,62 @@ const directoryApps: DirectoryApp[] = entries.map((e) => ({
   difficulty: e.guide.readiness.difficulty,
   approval: e.guide.approval.required,
   setupTime: shortTimeRange(e.guide.timeEstimate.activeSetup.range),
-  reviewed: "5 December 2026",
+  dateLine: "Reviewed 5 December 2026",
+  trust: "curated",
 }));
+const generatedCard: DirectoryApp = {
+  slug: "linear",
+  name: "Linear",
+  description: "Issue tracking.",
+  aliases: [],
+  matchDomains: ["linear.app"],
+  difficulty: "Easy",
+  approval: "no",
+  setupTime: "1–2 hours",
+  dateLine: "Generated 5 December 2026",
+  trust: "generated",
+};
 
 describe("directory", () => {
   it("AppCard links to the guide and shows the name and quick facts (effort, hands-on time)", () => {
     const html = renderToStaticMarkup(<AppCard app={directoryApps[0]} />);
     expect(html).toContain('href="/guides/slack"');
     expect(html).toContain("Slack");
-    expect(html).not.toContain(">Curated<"); // every card is curated; the status line says so once
+    expect(html).toContain(">Curated<"); // curated and generated guides share one list, so each card says which
     expect(html).toContain("Medium effort");
     expect(html).toContain("2–4 hours hands-on");
     expect(html).not.toContain("Approval: conditional");
     expect(html).toContain("Reviewed 5 December 2026");
   });
 
-  it("DirectorySearch starts with every curated app, a labelled search box and a generate link", () => {
-    const html = renderToStaticMarkup(<DirectorySearch apps={directoryApps} />);
-    for (const e of entries) expect(html).toContain(`href="/guides/${e.slug}"`);
-    expect(html).toContain("Find an app");
+  it("AppCard badges a generated guide, and shows a generating one without facts", () => {
+    const html = renderToStaticMarkup(<AppCard app={generatedCard} />);
+    expect(html).toContain(">Generated<");
+    expect(html).toContain("Generated 5 December 2026");
+    const running = renderToStaticMarkup(<AppCard app={{ ...generatedCard, generating: true, difficulty: null, approval: null }} />);
+    expect(running).toContain("Generating…");
+    expect(running).not.toContain("effort");
+  });
+
+  it("DirectorySearch lists curated and generated guides in one box, with no separate generate page", () => {
+    const html = renderToStaticMarkup(<DirectorySearch apps={[...directoryApps, generatedCard]} />);
+    for (const slug of [...entries.map((e) => e.slug), "linear"]) expect(html).toContain(`href="/guides/${slug}"`);
+    expect(html).toContain("Find an app, or generate a guide for one");
     expect(html).toContain('type="search"');
-    expect(html).toContain("3 curated guides");
-    expect(html).toContain('href="/generate"');
+    expect(html).toContain("4 guides: 3 curated from official docs, 1 generated");
+    expect(html).not.toContain("/generate");
+  });
+
+  it("DirectorySearch always ends a search with Generate a guide, except for an exact match", () => {
+    const pendo = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="Pendo" />));
+    expect(pendo).toContain("No guide matches “Pendo” yet");
+    expect(pendo).toContain("Generate a guide for “Pendo”");
+    const partial = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="sl" />));
+    expect(partial).toContain("Generate a guide for “sl”"); // the last result, after the matches
+    const exact = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="Slack" />));
+    expect(exact).not.toContain("Generate a guide for");
+    const bad = collapse(renderToStaticMarkup(<DirectorySearch apps={directoryApps} initialQuery="http://localhost" />));
+    expect(bad).not.toContain("Generate a guide for"); // invalid input explains itself instead
   });
 });
 
@@ -531,18 +565,18 @@ describe("trust banner, watch out, open questions, banners (docs/ux spec P0)", (
     expect(renderToStaticMarkup(<GuideView guide={slack} />)).not.toContain("No official documentation found");
     const html = renderToStaticMarkup(<GuideView guide={generated} />);
     expect(html).toContain("No official documentation found");
-    expect(html).toContain("focus=website");
+    expect(html).toContain("type the app&#x27;s official website");
   });
 
   it("describes where a generated guide came from, counting official pages", () => {
     const html = collapse(renderToStaticMarkup(<GuideView guide={generated} />));
-    expect(html).toContain("AI-generated");
+    expect(html).toContain("Generated");
     expect(html).toContain(`Researched ${generated.sources.length} pages (0 official)`);
   });
 
   it("shows OAuth support as plain text, with no tick that could read as Verified", () => {
     const html = renderToStaticMarkup(<GuideView guide={generated} />);
-    const meta = html.slice(html.indexOf("AI-generated"), html.indexOf('aria-labelledby="summary-title"'));
+    const meta = html.slice(html.indexOf(">Generated<"), html.indexOf('aria-labelledby="summary-title"'));
     expect(meta).toContain("OAuth supported");
     expect(meta).not.toContain('aria-label="Verified"');
   });

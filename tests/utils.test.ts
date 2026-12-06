@@ -91,10 +91,10 @@ describe("helpers", () => {
   });
 
   it("generateHref pre-fills and encodes the search term", () => {
-    expect(generateHref()).toBe("/generate");
-    expect(generateHref("  ")).toBe("/generate");
-    expect(generateHref("Notion")).toBe("/generate?q=Notion");
-    expect(generateHref("a b&c")).toBe("/generate?q=a%20b%26c");
+    expect(generateHref()).toBe("/?generate=1");
+    expect(generateHref("  ")).toBe("/?generate=1");
+    expect(generateHref("Notion")).toBe("/?q=Notion");
+    expect(generateHref("a b&c")).toBe("/?q=a%20b%26c");
   });
 });
 

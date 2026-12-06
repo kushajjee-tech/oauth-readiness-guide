@@ -12,7 +12,7 @@ import {
   splitLead,
   unknownsWithPlace,
 } from "@/lib/guide-view";
-import type { LibraryMeta } from "@/lib/library";
+import { TRUST_LABEL, type LibraryMeta, type Trust } from "@/lib/library";
 import { formatDateShort, hostLabel, splitOptionalTitle } from "@/lib/utils";
 import { AnchorOpener } from "./AnchorOpener";
 import { APPROVAL_SHORT, Badge, approvalTone, difficultyTone } from "./Badge";
@@ -256,9 +256,12 @@ export function GuideView({
   guide,
   isNew = false,
   regenerate,
+  trust = guide.kind === "curated" ? "curated" : "generated",
 }: {
   guide: Guide;
   isNew?: boolean;
+  /** The trust badge. Library guides that failed the quality gate pass "unlisted". */
+  trust?: Trust;
   /** Library guides only: the original request, and whether a newer version is being written. */
   regenerate?: { meta: Pick<LibraryMeta, "name" | "website">; running: boolean };
 }) {
@@ -302,9 +305,7 @@ export function GuideView({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          <Badge tone={guide.kind === "curated" ? "accent" : "neutral"}>
-            {guide.kind === "curated" ? "Curated" : "AI-generated"}
-          </Badge>
+          <Badge tone={trust === "curated" ? "accent" : trust === "unlisted" ? "warn" : "neutral"}>{TRUST_LABEL[trust]}</Badge>
           {dateLine && (
             <>
               <span aria-hidden="true">·</span>

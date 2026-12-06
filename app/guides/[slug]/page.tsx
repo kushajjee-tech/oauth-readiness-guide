@@ -28,6 +28,8 @@ export async function generateMetadata({ params }: PageProps<"/guides/[slug]">):
   return {
     title: `${library.guide.app.name} OAuth readiness (generated)`,
     description: library.guide.app.description,
+    // Unlisted guides are reachable by link only; keep them out of search engines too.
+    ...(library.meta.listed ? {} : { robots: { index: false, follow: false } }),
   };
 }
 
@@ -48,6 +50,7 @@ export default async function GuidePage({ params, searchParams }: PageProps<"/gu
       guide={library.guide}
       isNew={(Array.isArray(fresh) ? fresh[0] : fresh) === "1" && !library.regenerating}
       regenerate={{ meta: library.meta, running: library.regenerating }}
+      trust={library.meta.listed ? "generated" : "unlisted"}
     />
   );
 }

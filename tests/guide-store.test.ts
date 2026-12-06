@@ -4,11 +4,13 @@ import {
   failLibraryGuide,
   finishLibraryGuide,
   libraryState,
+  listLibrary,
   loadGeneratedGuide,
   loadLibraryGuide,
   startLibraryGuide,
 } from "@/lib/guide-store";
-import type { LibraryMeta } from "@/lib/library";
+import { qualityGate, type LibraryMeta } from "@/lib/library";
+import type { Guide } from "@/lib/guide-schema";
 import { buildVerifiedGuide } from "@/lib/generation/verify";
 import { getCuratedGuide } from "@/lib/curated";
 import { createFakeDb } from "./helpers/fake-db";
@@ -133,5 +135,76 @@ describe("guide library", () => {
       expect(await loadLibraryGuide(db, slug)).toBeNull();
     }
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe("quality gate and library list", () => {
+  const passing = (): Guide => {
+    const g = structuredClone(guide());
+    g.readiness.rationale.confidence = "verified";
+    g.approval.summary.confidence = "verified";
+    g.prerequisites[0].confidence = "verified";
+    for (const c of [g.readiness.rationale, g.approval.summary, g.prerequisites[0]]) c.sourceIds = [g.sources.find((s) => s.isOfficial)!.id];
+    return g;
+  };
+
+  it("lists a guide only with an official source and documented answers on difficulty, approval and requirements", () => {
+    expect(qualityGate(passing())).toEqual({ listed: true, missing: [] });
+    const weak = passing();
+    weak.approval.summary.confidence = "inferred";
+    for (const t of weak.approval.triggers) t.confidence = "inferred";
+    weak.sources = weak.sources.map((s) => ({ ...s, isOfficial: false }));
+    expect(qualityGate(weak).missing).toEqual(["an official source", "approval"]);
+    const mock = passing();
+    mock.meta.mock = true;
+    expect(qualityGate(mock).listed).toBe(false);
+  });
+
+  it("accepts an Inferred time estimate (providers rarely document time) but not an Unknown one", () => {
+    const g = passing();
+    g.timeEstimate.activeSetup.claim.confidence = "inferred";
+    g.timeEstimate.externalWaiting.claim.confidence = "inferred";
+    expect(qualityGate(g).listed).toBe(true);
+    g.timeEstimate.activeSetup.claim = { text: "Not documented.", confidence: "unknown", sourceIds: [] };
+    g.timeEstimate.externalWaiting.claim = { text: "Not documented.", confidence: "unknown", sourceIds: [] };
+    expect(qualityGate(g).missing).toEqual(["how long"]);
+  });
+
+  it("lists one card per app: the newest listed real version, or a generating card, never unlisted or sample guides", async () => {
+    let t = START;
+    const db = createFakeDb(() => t);
+    const add = async (slug: string, g: Guide | null, startedAt = new Date(t).toISOString()) => {
+      t += 1000;
+      const id = await startLibraryGuide(db, slug, meta({ slug, name: slug, startedAt }));
+      if (g) await finishLibraryGuide(db, id, meta({ slug, name: slug }), g);
+    };
+    await add("linear", passing());
+    await add("linear", passing()); // a second version: still one card
+    const unofficial = passing();
+    unofficial.sources = unofficial.sources.map((src) => ({ ...src, isOfficial: false }));
+    await add("craigslist", unofficial); // fails the gate
+    const sample = passing();
+    sample.meta.mock = true;
+    await add("pendo", sample); // sample data
+    await add("acme", null, new Date(START + 10_000).toISOString()); // first run in progress
+    const cards = await listLibrary(db, START + 20_000);
+    expect(cards.map((c) => [c.slug, c.status])).toEqual([
+      ["acme", "generating"],
+      ["linear", "ready"],
+    ]);
+    expect(cards[1]).toMatchObject({ name: "HubSpot", difficulty: passing().readiness.difficulty });
+  });
+
+  it("shows the real version of a slug over a newer sample one", async () => {
+    let t = START;
+    const db = createFakeDb(() => t);
+    const real = await startLibraryGuide(db, "Pendo", meta({ slug: "pendo" }));
+    await finishLibraryGuide(db, real, meta({ slug: "pendo" }), guide());
+    t += 1000;
+    const sample = structuredClone(guide());
+    sample.meta.mock = true;
+    const mockId = await startLibraryGuide(db, "Pendo", meta({ slug: "pendo" }));
+    await finishLibraryGuide(db, mockId, meta({ slug: "pendo" }), sample);
+    expect(await loadLibraryGuide(db, "pendo", t)).toMatchObject({ status: "ready", id: real });
   });
 });

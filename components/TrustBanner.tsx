@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Guide } from "@/lib/guide-schema";
 import { countClaims } from "@/lib/guide-schema";
 import { AlertIcon } from "./icons";
@@ -8,7 +9,7 @@ export function needsTrustBanner(guide: Guide): boolean {
   return countClaims(guide).verified === 0 || !guide.sources.some((s) => s.isOfficial);
 }
 
-/** Shown above the summary when a generated guide has no official evidence. Links to the form; never generates by itself. */
+/** Shown above the summary when a generated guide has no official evidence. Links to the search box; never generates by itself. */
 export function TrustBanner({ guide }: { guide: Guide }) {
   const counts = countClaims(guide);
   const total = counts.verified + counts.inferred + counts.unknown;
@@ -21,12 +22,11 @@ export function TrustBanner({ guide }: { guide: Guide }) {
           provider&apos;s docs before you build.
         </p>
         <p className="mt-1">
-          <a
-            href={`/generate?q=${encodeURIComponent(guide.app.name)}&focus=website`}
-            className="font-medium text-accent underline-offset-2 hover:underline"
-          >
-            Add the official website and regenerate
-          </a>
+          To fix this, type the app&apos;s official website (its domain, such as example.com) in the{" "}
+          <Link href="/?generate=1" className="font-medium text-accent underline-offset-2 hover:underline">
+            guide search
+          </Link>{" "}
+          and generate again.
         </p>
       </div>
     </div>

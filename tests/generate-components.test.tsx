@@ -2,7 +2,6 @@ import { parseGenerateInput } from "@/lib/utils";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { ErrorState } from "@/components/ErrorState";
-import { GenerateForm } from "@/components/GenerateForm";
 import { GuideView } from "@/components/GuideView";
 import { GenerationProgress } from "@/components/ProgressSteps";
 import { createMockResearcher } from "@/lib/generation/mock";
@@ -61,14 +60,6 @@ describe("ErrorState", () => {
   });
 });
 
-describe("GenerateForm prefill", () => {
-  it("puts a website in the query into the website field and its name in the name field", () => {
-    const html = renderToStaticMarkup(<GenerateForm initialQuery="notion.so" />);
-    expect(html).toContain('value="notion"');
-    expect(html).toContain('value="notion.so"');
-  });
-});
-
 describe("parseGenerateInput (name and website fields)", () => {
   it("keeps the typed name and takes the domain from the website", () => {
     const r = parseGenerateInput("Linear", "linear.app");
@@ -90,26 +81,11 @@ describe("parseGenerateInput (name and website fields)", () => {
   });
 });
 
-describe("GenerateForm (first render)", () => {
-  it("has two labelled fields, the name pre-filled from the query, and an enabled Generate button", () => {
-    const html = renderToStaticMarkup(<GenerateForm initialQuery="notion" />);
-    expect(html).toContain("App name");
-    expect(html).toContain("(required)");
-    expect(html).toContain("Official website");
-    expect(html).toContain("(recommended)");
-    expect(html).toContain("Lets us check sources against the provider&#x27;s own domain, which is needed for Verified claims.");
-    expect(html).toContain('value="notion"');
-    expect(html).toMatch(/<button[^>]*type="submit"[^>]*>Generate guide/);
-    expect(html).not.toMatch(/\sdisabled(=|\s|>)/); // the attribute, not the Tailwind disabled: classes
-    expect(html).not.toContain('role="alert"');
-    expect(html).not.toContain("guides per hour");
-  });
-});
-
 describe("GuideView for a generated guide", () => {
-  it("is badged AI-generated, dated, mock-labelled, and still shows all ten sections", async () => {
+  it("is badged Generated (or Unlisted), dated, mock-labelled, and still shows all ten sections", async () => {
     const html = renderToStaticMarkup(<GuideView guide={await mockGuide()} />);
-    expect(html).toContain("AI-generated");
+    expect(html).toContain(">Generated<");
+    expect(renderToStaticMarkup(<GuideView guide={await mockGuide()} trust="unlisted" />)).toContain("Unlisted · low confidence");
     expect(html).toContain("Generated 5 Dec 2026");
     expect(html).toContain("Sample data, mock mode");
     for (const id of ["summary", "paths", "next-action", "prerequisites", "setup", "agents", "blockers", "reference", "approval", "scopes", "readiness", "time", "evidence", "assessment", "sources"]) {
