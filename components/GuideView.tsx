@@ -340,7 +340,7 @@ export function GuideView({
           )}
           {regenerate && (
             <>
-              <span aria-hidden="true">·</span>
+              <span aria-hidden="true" className="print:hidden">·</span>
               <RegenerateButton meta={regenerate.meta} running={regenerate.running} />
             </>
           )}
