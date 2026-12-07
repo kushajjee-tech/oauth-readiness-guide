@@ -17,7 +17,7 @@ import {
   type SortKey,
 } from "@/lib/directory";
 import { closeMatch, normalizeName, parseAppInput, searchApps } from "@/lib/utils";
-import { HomeHint } from "./HomeHint";
+import { HomeTour } from "./HomeTour";
 import { SEARCH_EVENT } from "./HeaderNav";
 import { AppCard, type DirectoryApp } from "./AppCard";
 import { ErrorState } from "./ErrorState";
@@ -115,8 +115,10 @@ export function DirectorySearch({
 
   return (
     <div className="flex flex-col gap-6">
+      <HomeTour />
       <form
         role="search"
+        data-tour="search"
         onSubmit={(event) => {
           event.preventDefault();
           if (term && matches.length === 1) router.push(`/guides/${matches[0].slug}`);
@@ -156,11 +158,10 @@ export function DirectorySearch({
                 : "No guides match these filters"
             : `${apps.length} guides: ${curatedCount} curated from official docs, ${apps.length - curatedCount} generated. Typing the official website gives a generated guide better sources.`}
         </p>
-        {!term && <HomeHint />}
       </form>
 
       <div id="guides" className="flex scroll-mt-20 flex-col gap-4">
-        <div role="group" aria-label="Category" className="flex flex-wrap gap-2">
+        <div role="group" aria-label="Category" data-tour="categories" className="flex flex-wrap gap-2">
           <Chip active={!filters.category} onClick={() => update({ category: null })}>
             All <span className="text-subtle">{categories.reduce((n, c) => n + c.count, 0)}</span>
           </Chip>
@@ -175,7 +176,7 @@ export function DirectorySearch({
           ))}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div data-tour="filters" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <Field label="Type">
             <select
               className={selectClass}

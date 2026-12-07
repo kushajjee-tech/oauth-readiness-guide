@@ -2,13 +2,18 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GUIDE_TOUR_EVENT, HOME_TOUR_EVENT } from "@/lib/tour";
 import { GenerateDialog } from "./GenerateDialog";
+import { ThemeToggle } from "./ThemeToggle";
 
 /** Tells the home page's search box to clear itself when "Guides" is clicked on that page. */
 export const SEARCH_EVENT = "directory-search:reset";
 
 export function HeaderNav() {
-  const onHome = usePathname() === "/";
+  const pathname = usePathname();
+  const onHome = pathname === "/";
+  // The tour for whichever page this is; other pages have none.
+  const tourEvent = onHome ? HOME_TOUR_EVENT : pathname.startsWith("/guides/") ? GUIDE_TOUR_EVENT : null;
   return (
     <nav aria-label="Main" className="ml-auto flex items-center gap-1 text-sm">
       <Link
@@ -33,7 +38,17 @@ export function HeaderNav() {
       >
         Guides
       </Link>
+      {tourEvent && (
+        <button
+          type="button"
+          onClick={() => window.dispatchEvent(new Event(tourEvent))}
+          className="hidden rounded-md px-3 py-1.5 text-muted hover:bg-surface-muted hover:text-foreground sm:block"
+        >
+          Tour
+        </button>
+      )}
       <GenerateDialog />
+      <ThemeToggle />
     </nav>
   );
 }

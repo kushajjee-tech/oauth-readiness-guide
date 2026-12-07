@@ -1,5 +1,6 @@
 import type { DirectoryApp } from "@/components/AppCard";
 import { DirectorySearch } from "@/components/DirectorySearch";
+import { HomeTourButton } from "@/components/HomeTour";
 import { listCuratedGuides } from "@/lib/curated";
 import { parseFilters } from "@/lib/directory";
 import { listLibrary, type LibraryCard } from "@/lib/guide-store";
@@ -69,6 +70,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
         <h1 className="text-balance text-3xl font-semibold tracking-tight sm:text-5xl">Which app do you want to connect?</h1>
         <p className="mt-3 text-lg leading-relaxed text-muted">
           See how hard its OAuth setup is, how long you might wait on the provider, and what to do first.
+        </p>
+        <p className="mt-2 text-sm text-muted">
+          New here? <HomeTourButton />
         </p>
       </section>
 

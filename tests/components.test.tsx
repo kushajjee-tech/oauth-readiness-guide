@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from "vitest";
 import { AppCard, type DirectoryApp } from "@/components/AppCard";
 import { ClaimItem } from "@/components/ClaimItem";
 import { ConfidenceBadge, ConfidenceLegend, ConfidenceMark } from "@/components/ConfidenceBadge";
-import { HomeHint } from "@/components/HomeHint";
+import { HomeTourButton } from "@/components/HomeTour";
+import { ThemeToggle } from "@/components/ThemeToggle";
+import { themeInitScript } from "@/lib/theme";
 import { SiteHeader } from "@/components/SiteHeader";
 import { CopyLinkButton } from "@/components/CopyLinkButton";
 import { NO_FILTERS } from "@/lib/directory";
@@ -715,7 +717,7 @@ describe("header: Generate a guide", () => {
   });
 });
 
-describe("first-time tour and home tip", () => {
+describe("first-time tours", () => {
   const html = renderToStaticMarkup(<GuideView guide={entries[0].guide} />);
 
   it("marks every tour target on a guide and offers the replay link", () => {
@@ -725,7 +727,21 @@ describe("first-time tour and home tip", () => {
 
   it("renders no tour and no tip on the server, so nothing flashes before the browser knows what was seen", () => {
     expect(html).not.toContain('role="dialog"');
-    expect(renderToStaticMarkup(<HomeHint />)).toBe("");
+    const home = renderToStaticMarkup(<DirectorySearch apps={[generatedCard]} />);
+    expect(home).not.toContain('role="dialog"');
+  });
+
+  it("marks every home tour target and offers a replay link", () => {
+    const home = renderToStaticMarkup(<DirectorySearch apps={[generatedCard]} />);
+    for (const target of ['data-tour="search"', 'data-tour="categories"', 'data-tour="filters"', 'id="guides"']) expect(home).toContain(target);
+    expect(renderToStaticMarkup(<HomeTourButton />)).toContain("Take a 1-minute tour");
+  });
+
+  it("theme toggle renders an empty, labelled button on the server and the init script only accepts light or dark", () => {
+    const toggle = renderToStaticMarkup(<ThemeToggle />);
+    expect(toggle).toContain('aria-label="Switch colour mode"');
+    expect(toggle).not.toContain("<svg");
+    expect(themeInitScript).toContain('t==="light"||t==="dark"');
   });
 
   it("shows lowercase generated names capitalised on cards and guides", () => {

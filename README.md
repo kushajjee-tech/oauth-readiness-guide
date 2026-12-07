@@ -18,7 +18,8 @@ Pick an app and, in under a minute, see how hard its OAuth integration is, how m
 - **Trust badges**: Curated, Generated, or "Unlisted · low confidence". A generated guide is listed only when it has an official source and Documented answers on difficulty, approval and requirements. Otherwise it is reachable only by its link and marked noindex.
 - **Generate from anywhere.** The header's "Generate a guide" button opens a small dialog with its own box on any page, validates the input, and opens the new guide's progress page.
 - **Browsing at scale.** Every guide has an AI-assigned category (one of 13, chosen during generation; older guides were categorised once with the same model). The home page lists guides A–Z by default, with category chips (with counts), Type, Difficulty and Approval filters, sort (A–Z, Z–A, recently added, easiest first, grouped by category), and "Show more" after 24. Filters live in the URL, so a filtered view can be shared.
-- **First-time tour.** The first guide a visitor opens starts a four-step tour of how to read it; "How to read this guide" replays it. The home page shows a dismissible tip for new visitors.
+- **Tours.** Two short walkthroughs start on a first visit, one for the home page (search, categories, filters, cards) and one for the first guide a visitor opens. Repeat users can replay them: the header's **Tour** button runs the one for the current page, the home page has a "Take a 1-minute tour" link, and guides have "How to read this guide".
+- **Light and dark mode.** The site follows the system theme; the header toggle stores an explicit choice, applied before first paint so it never flashes.
 - **No sign-in.** Every guide is public; Copy link shares it.
 
 ## Stack and architecture

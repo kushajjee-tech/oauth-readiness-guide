@@ -31,10 +31,13 @@
   --danger: #991b1b;
   --danger-soft: #fef2f2;
   --danger-border: #fecaca;
+  color-scheme: light;
 }
 
+/* The theme follows the system until the visitor picks one with the header toggle (data-theme on <html>). */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
     --background: #09090b;
     --foreground: #f4f4f5;
     --surface: #131316;
@@ -61,6 +64,37 @@
     --danger-soft: #2a0a0a;
     --danger-border: #991b1b;
   }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #09090b;
+  --foreground: #f4f4f5;
+  --surface: #131316;
+  --surface-muted: #1c1c20;
+  --border: #27272a;
+  --border-strong: #3f3f46;
+  --muted: #a1a1aa;
+  --subtle: #8b8b94;
+
+  --accent: #a5b4fc;
+  --accent-soft: #1e1b4b;
+  --accent-border: #3730a3;
+
+  --ok: #86efac;
+  --ok-soft: #052e16;
+  --ok-border: #166534;
+  --warn: #fcd34d;
+  --warn-soft: #2a1a04;
+  --warn-border: #92400e;
+  --unknown: #d4d4d8;
+  --unknown-soft: #18181b;
+  --unknown-border: #71717a;
+  --danger: #fca5a5;
+  --danger-soft: #2a0a0a;
+  --danger-border: #991b1b;
+}
+:root[data-theme="light"] {
+  color-scheme: light;
 }
 
 @theme inline {
