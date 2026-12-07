@@ -23,7 +23,7 @@ const STEPS: TourStep[] = [
   {
     target: '[data-tour="share"]',
     title: "Share it",
-    text: "Copy link gives a permanent URL that anyone can open without signing in. Replay this tour any time from “How to read this guide” or the Tour button in the header.",
+    text: "Copy link gives a permanent URL that anyone can open without signing in. Replay this tour any time from “How to read this guide”.",
   },
 ];
 

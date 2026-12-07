@@ -28,7 +28,9 @@ export function AppCard({ app }: { app: DirectoryApp }) {
             </Link>
           </h2>
           <p className="mt-1">
-            <Badge tone={app.trust === "curated" ? "accent" : "neutral"}>{TRUST_LABEL[app.trust]}</Badge>
+            <span data-tour="trust">
+              <Badge tone={app.trust === "curated" ? "accent" : "neutral"}>{TRUST_LABEL[app.trust]}</Badge>
+            </span>
             <span className="ml-2 text-xs text-subtle">{app.category}</span>
           </p>
         </div>

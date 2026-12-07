@@ -733,7 +733,7 @@ describe("first-time tours", () => {
 
   it("marks every home tour target and offers a replay link", () => {
     const home = renderToStaticMarkup(<DirectorySearch apps={[generatedCard]} />);
-    for (const target of ['data-tour="search"', 'data-tour="categories"', 'data-tour="filters"', 'id="guides"']) expect(home).toContain(target);
+    for (const target of ['data-tour="search"', 'data-tour="trust"', 'id="guides"']) expect(home).toContain(target);
     expect(renderToStaticMarkup(<HomeTourButton />)).toContain("Take a 1-minute tour");
   });
 
