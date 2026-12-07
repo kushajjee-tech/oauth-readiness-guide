@@ -33,17 +33,15 @@ export type BrowsableApp = SearchableApp & {
 export type Filters = {
   q: string;
   category: AppCategory | null;
-  trust: Trust | null;
   difficulty: Difficulty | null;
   approval: Approval | null;
   sort: SortKey;
 };
 
-export const NO_FILTERS: Filters = { q: "", category: null, trust: null, difficulty: null, approval: null, sort: DEFAULT_SORT };
+export const NO_FILTERS: Filters = { q: "", category: null, difficulty: null, approval: null, sort: DEFAULT_SORT };
 
 const DIFFICULTIES: Difficulty[] = ["Easy", "Medium", "Hard"];
 const APPROVALS: Approval[] = ["no", "conditional", "yes", "unknown"];
-const TRUSTS: Trust[] = ["curated", "generated"];
 
 const pick = <T extends string>(allowed: readonly T[], value: string | null | undefined): T | null =>
   allowed.find((a) => a === value) ?? null;
@@ -53,7 +51,6 @@ export function parseFilters(get: (key: string) => string | null | undefined): F
   return {
     q: (get("q") ?? "").slice(0, 200),
     category: categoryFromSlug(get("category")),
-    trust: pick(TRUSTS, get("type")),
     difficulty: pick(DIFFICULTIES, get("difficulty")),
     approval: pick(APPROVALS, get("approval")),
     sort: pick(Object.keys(SORT_OPTIONS) as SortKey[], get("sort")) ?? DEFAULT_SORT,
@@ -65,7 +62,6 @@ export function filtersToSearch(filters: Filters): string {
   const params = new URLSearchParams();
   if (filters.q.trim()) params.set("q", filters.q);
   if (filters.category) params.set("category", categorySlug(filters.category));
-  if (filters.trust) params.set("type", filters.trust);
   if (filters.difficulty) params.set("difficulty", filters.difficulty);
   if (filters.approval) params.set("approval", filters.approval);
   if (filters.sort !== DEFAULT_SORT) params.set("sort", filters.sort);
@@ -74,7 +70,7 @@ export function filtersToSearch(filters: Filters): string {
 
 /** True when anything other than the sort order narrows the list. */
 export function isFiltered(filters: Filters): boolean {
-  return Boolean(filters.q.trim() || filters.category || filters.trust || filters.difficulty || filters.approval);
+  return Boolean(filters.q.trim() || filters.category || filters.difficulty || filters.approval);
 }
 
 const byName = (a: { name: string }, b: { name: string }) =>
@@ -112,7 +108,6 @@ function narrow<T extends BrowsableApp>(apps: T[], filters: Filters, skip?: With
   return found.filter(
     (app) =>
       (skip === "category" || !filters.category || app.category === filters.category) &&
-      (skip === "trust" || !filters.trust || app.trust === filters.trust) &&
       (skip === "difficulty" || !filters.difficulty || app.difficulty === filters.difficulty) &&
       (skip === "approval" || !filters.approval || app.approval === filters.approval),
   );

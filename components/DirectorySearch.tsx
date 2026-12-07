@@ -152,7 +152,7 @@ export function DirectorySearch({
         <p id={hintId} role="status" aria-live="polite" className="min-h-5 text-sm text-muted">
           {filtered
             ? results.length > 0
-              ? `${results.length} of ${apps.length} guides${term ? ` match “${term}”` : ""}${term && (filters.category || filters.trust || filters.difficulty || filters.approval) ? " and your filters" : filters.category || filters.trust || filters.difficulty || filters.approval ? " match your filters" : ""}`
+              ? `${results.length} of ${apps.length} guides${term ? ` match “${term}”` : ""}${term && (filters.category || filters.difficulty || filters.approval) ? " and your filters" : filters.category || filters.difficulty || filters.approval ? " match your filters" : ""}`
               : term && matches.length === 0
                 ? `No guide matches “${term}” yet`
                 : "No guides match these filters"
@@ -176,16 +176,14 @@ export function DirectorySearch({
           ))}
         </div>
 
-        <div data-tour="filters" className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          <Field label="Type">
-            <select
-              className={selectClass}
-              value={filters.trust ?? ""}
-              onChange={(e) => update({ trust: (e.target.value || null) as Filters["trust"] })}
-            >
-              <option value="">Any</option>
-              <option value="curated">Curated</option>
-              <option value="generated">Generated</option>
+        <div data-tour="filters" className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <Field label="Sort by" wide>
+            <select className={selectClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value as SortKey })}>
+              {Object.entries(SORT_OPTIONS).map(([key, label]) => (
+                <option key={key} value={key}>
+                  {label}
+                </option>
+              ))}
             </select>
           </Field>
           <Field label="Difficulty">
@@ -211,15 +209,6 @@ export function DirectorySearch({
               <option value="conditional">Conditional</option>
               <option value="yes">Required</option>
               <option value="unknown">Unknown</option>
-            </select>
-          </Field>
-          <Field label="Sort by">
-            <select className={selectClass} value={filters.sort} onChange={(e) => update({ sort: e.target.value as SortKey })}>
-              {Object.entries(SORT_OPTIONS).map(([key, label]) => (
-                <option key={key} value={key}>
-                  {label}
-                </option>
-              ))}
             </select>
           </Field>
         </div>
@@ -329,9 +318,9 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-function Field({ label, children }: { label: string; children: ReactNode }) {
+function Field({ label, wide = false, children }: { label: string; wide?: boolean; children: ReactNode }) {
   return (
-    <label className="flex flex-col gap-1 text-xs font-medium text-muted">
+    <label className={`flex flex-col gap-1 text-xs font-medium text-muted ${wide ? "col-span-2 sm:col-span-1" : ""}`}>
       {label}
       {children}
     </label>

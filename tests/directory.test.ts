@@ -63,7 +63,6 @@ describe("browse", () => {
 
   it("combines search with every filter", () => {
     expect(names(browse(library, filters({ category: "Productivity" })))).toEqual(["asana", "Notion"]);
-    expect(names(browse(library, filters({ trust: "curated" })))).toEqual(["Slack"]);
     expect(names(browse(library, filters({ difficulty: "Easy", q: "no" })))).toEqual(["Notion"]);
     expect(names(browse(library, filters({ approval: "yes" })))).toEqual(["Zendesk"]);
     expect(browse(library, filters({ category: "Finance" }))).toEqual([]);
@@ -111,10 +110,9 @@ describe("URL state", () => {
   const get = (params: Record<string, string>) => (key: string) => params[key] ?? null;
 
   it("reads filters, ignoring anything unrecognised", () => {
-    expect(parseFilters(get({ q: "sl", category: "crm-and-sales", type: "curated", difficulty: "Easy", approval: "yes", sort: "newest" }))).toEqual({
+    expect(parseFilters(get({ q: "sl", category: "crm-and-sales", difficulty: "Easy", approval: "yes", sort: "newest" }))).toEqual({
       q: "sl",
       category: "CRM & Sales",
-      trust: "curated",
       difficulty: "Easy",
       approval: "yes",
       sort: "newest",

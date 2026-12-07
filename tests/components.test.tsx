@@ -202,7 +202,9 @@ describe("directory", () => {
     const text = collapse(html);
     expect(text).toContain("All 4");
     expect(text).toContain("Developer Tools 1");
-    for (const label of ["Type", "Difficulty", "Approval", "Sort by"]) expect(text).toContain(label);
+    for (const label of ["Difficulty", "Approval", "Sort by"]) expect(text).toContain(label);
+    expect(text).not.toContain("Type");
+    expect(text.indexOf("Sort by")).toBeLessThan(text.indexOf("Difficulty")); // sort comes first
     expect(html).toContain('<option value="name" selected="">Name A–Z</option>');
     expect(text).toContain("Group by category");
     expect(text).not.toContain("Clear search and filters"); // nothing to clear yet
