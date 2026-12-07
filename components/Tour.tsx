@@ -133,7 +133,7 @@ export function Tour({ steps: allSteps, seenKey, startEvent }: { steps: TourStep
   }
 
   return (
-    <div className="fixed inset-0 z-20" onKeyDown={onKeyDown}>
+    <div className="fixed inset-0 z-20 print:hidden" onKeyDown={onKeyDown}>
       {/* Clicking anywhere outside the popover ends the tour. */}
       <div className="absolute inset-0" onClick={close} aria-hidden="true" />
       <div

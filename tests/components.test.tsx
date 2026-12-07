@@ -727,6 +727,11 @@ describe("first-time tours", () => {
     expect(html).toContain("How to read this guide");
   });
 
+  it("offers a download-as-PDF button next to Copy link", () => {
+    const header = html.slice(html.indexOf('data-tour="share"'), html.indexOf("Copy link"));
+    expect(header).toContain('aria-label="Download as PDF"');
+  });
+
   it("renders no tour and no tip on the server, so nothing flashes before the browser knows what was seen", () => {
     expect(html).not.toContain('role="dialog"');
     const home = renderToStaticMarkup(<DirectorySearch apps={[generatedCard]} />);

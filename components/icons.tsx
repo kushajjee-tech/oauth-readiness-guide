@@ -96,3 +96,8 @@ export const MoonIcon = (p: P) => (
     <path d="M13.5 9.6A5.6 5.6 0 0 1 6.4 2.5a5.6 5.6 0 1 0 7.1 7.1z" />
   </Icon>
 );
+export const DownloadIcon = (p: P) => (
+  <Icon {...p}>
+    <path d="M8 2.5v8M4.5 7.5L8 11l3.5-3.5M2.5 13.5h11" />
+  </Icon>
+);

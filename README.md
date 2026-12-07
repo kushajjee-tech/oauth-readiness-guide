@@ -19,6 +19,7 @@ Pick an app and, in under a minute, see how hard its OAuth integration is, how m
 - **Generate from anywhere.** The header's "Generate a guide" button opens a small dialog with its own box on any page, validates the input, and opens the new guide's progress page.
 - **Browsing at scale.** Every guide has an AI-assigned category (one of 13, chosen during generation; older guides were categorised once with the same model). The home page lists guides A–Z by default, with category chips (with counts), sort (A–Z, Z–A, recently added, easiest first, grouped by category), and Difficulty and Approval filters, and "Show more" after 24. Filters live in the URL, so a filtered view can be shared.
 - **Tours.** Two short walkthroughs start on a first visit, a two-step one on the home page (finding a guide, curated versus generated) and one on the first guide a visitor opens, which teaches how to read it (generated guides add a step on what "Generated" means). Repeat users can replay them from "Take the quick tour" on the home page and "How to read this guide" on each guide.
+- **Download as PDF.** A download button next to Copy link saves the whole guide as a PDF through the browser's print dialog: collapsed sections are opened, site chrome and buttons are left out, and the page prints light. No PDF library.
 - **Light and dark mode.** The site follows the system theme; the header toggle stores an explicit choice, applied before first paint so it never flashes.
 - **No sign-in.** Every guide is public; Copy link shares it.
 

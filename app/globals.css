@@ -188,3 +188,52 @@ body {
     animation: none;
   }
 }
+
+/*
+ * Print and "Save as PDF" (the guide's download button): always light, no site chrome or
+ * buttons, and backgrounds kept so badges stay legible. The extra :root raises specificity
+ * above the dark-theme rules.
+ */
+@media print {
+  :root:root:root {
+    --background: #fafaf9;
+    --foreground: #18181b;
+    --surface: #ffffff;
+    --surface-muted: #f4f4f5;
+    --border: #e4e4e7;
+    --border-strong: #d4d4d8;
+    --muted: #52525b;
+    --subtle: #71717a;
+
+    --accent: #4338ca;
+    --accent-soft: #eef2ff;
+    --accent-border: #c7d2fe;
+
+    --ok: #166534;
+    --ok-soft: #f0fdf4;
+    --ok-border: #bbf7d0;
+    --warn: #92400e;
+    --warn-soft: #fffbeb;
+    --warn-border: #fde68a;
+    --unknown: #3f3f46;
+    --unknown-soft: #fafafa;
+    --unknown-border: #a1a1aa;
+    --danger: #991b1b;
+    --danger-soft: #fef2f2;
+    --danger-border: #fecaca;
+    color-scheme: light;
+  }
+  html {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  main button {
+    display: none !important;
+  }
+  main {
+    padding-top: 0 !important;
+  }
+  details > summary {
+    list-style: none;
+  }
+}

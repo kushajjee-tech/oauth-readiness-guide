@@ -25,6 +25,7 @@ import { ConfidenceLegend, ConfidenceMark } from "./ConfidenceBadge";
 import { CopyLinkButton } from "./CopyLinkButton";
 import { Disclosure } from "./Disclosure";
 import { GuideTour, TourReplayButton } from "./GuideTour";
+import { DownloadPdfButton } from "./DownloadPdfButton";
 import { AlertIcon, ArrowLeftIcon, ExternalIcon } from "./icons";
 import { MockBanner } from "./MockBanner";
 import { Monogram } from "./Monogram";
@@ -312,7 +313,7 @@ export function GuideView({
       <AnchorOpener />
       <GuideTour generated={trust !== "curated"} />
       <header className="flex flex-col gap-3">
-        <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">
+        <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground print:hidden">
           <ArrowLeftIcon /> All guides
         </Link>
 
@@ -321,7 +322,8 @@ export function GuideView({
             <Monogram name={appName} />
             <h1 className="min-w-0 text-[28px] font-semibold leading-tight tracking-tight">{appName}</h1>
           </div>
-          <div data-tour="share">
+          <div data-tour="share" className="flex shrink-0 items-center gap-2">
+            <DownloadPdfButton />
             <CopyLinkButton />
           </div>
         </div>
@@ -363,7 +365,7 @@ export function GuideView({
               <span>OAuth supported</span>
             </>
           )}
-          <span aria-hidden="true">·</span>
+          <span aria-hidden="true" className="print:hidden">·</span>
           <TourReplayButton />
         </div>
 
