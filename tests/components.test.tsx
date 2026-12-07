@@ -721,7 +721,7 @@ describe("first-time tours", () => {
   const html = renderToStaticMarkup(<GuideView guide={entries[0].guide} />);
 
   it("marks every tour target on a guide and offers the replay link", () => {
-    for (const target of ['data-tour="verdict"', 'id="paths"', 'data-tour="step"', 'data-tour="share"']) expect(html).toContain(target);
+    for (const target of ['data-tour="trust"', 'data-tour="verdict"', 'id="paths"', 'data-tour="step"', 'data-tour="share"']) expect(html).toContain(target);
     expect(html).toContain("How to read this guide");
   });
 
@@ -734,7 +734,7 @@ describe("first-time tours", () => {
   it("marks every home tour target and offers a replay link", () => {
     const home = renderToStaticMarkup(<DirectorySearch apps={[generatedCard]} />);
     for (const target of ['data-tour="search"', 'data-tour="trust"', 'id="guides"']) expect(home).toContain(target);
-    expect(renderToStaticMarkup(<HomeTourButton />)).toContain("Take a 1-minute tour");
+    expect(renderToStaticMarkup(<HomeTourButton />)).toContain("Take the quick tour");
   });
 
   it("theme toggle renders an empty, labelled button on the server and the init script only accepts light or dark", () => {

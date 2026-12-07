@@ -310,7 +310,7 @@ export function GuideView({
   return (
     <article className="mx-auto flex w-full max-w-3xl flex-col gap-8 [overflow-wrap:anywhere]">
       <AnchorOpener />
-      <GuideTour />
+      <GuideTour generated={trust !== "curated"} />
       <header className="flex flex-col gap-3">
         <Link href="/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted hover:text-foreground">
           <ArrowLeftIcon /> All guides
@@ -327,7 +327,9 @@ export function GuideView({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted">
-          <Badge tone={trust === "curated" ? "accent" : trust === "unlisted" ? "warn" : "neutral"}>{TRUST_LABEL[trust]}</Badge>
+          <span data-tour="trust">
+            <Badge tone={trust === "curated" ? "accent" : trust === "unlisted" ? "warn" : "neutral"}>{TRUST_LABEL[trust]}</Badge>
+          </span>
           {dateLine && (
             <>
               <span aria-hidden="true">·</span>

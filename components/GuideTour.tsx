@@ -3,27 +3,36 @@
 import { GUIDE_TOUR_EVENT } from "@/lib/tour";
 import { Tour, type TourStep } from "./Tour";
 
-/** A four-step tour of how to read a guide. It starts on the first guide a visitor opens. */
+/**
+ * How to read a guide. It starts on the first guide a visitor opens; a generated guide gets one
+ * more step first, saying what "Generated" means.
+ */
+const GENERATED_STEP: TourStep = {
+  target: '[data-tour="trust"]',
+  title: "Written by AI",
+  text: "This guide was generated from the provider's public docs. Every claim is labelled, so you can see what's documented and what isn't. Check the linked sources before you build.",
+};
+
 const STEPS: TourStep[] = [
   {
     target: '[data-tour="verdict"]',
-    title: "Start here",
-    text: "This answers how hard it is, your hands-on time, any wait for the provider, and whether the provider must approve your app.",
+    title: "The answer, up top",
+    text: "How hard it is, your hands-on time, any wait on the provider, and whether they must approve your app.",
   },
   {
     target: "#paths",
     title: "Choose your path",
-    text: "Pick the row that matches what you're building: just your own account, a few customers, or a public listing. Its Steps line says which steps you need.",
+    text: "Pick the row that fits what you're building. Its Steps column says which steps you need.",
   },
   {
     target: '[data-tour="step"]',
     title: "Read each step",
-    text: "Each step says who does it (Agent, You or Provider) and how we know it: a tick means Documented, with the source linked. Other labels say Tested, Inferred or Unknown.",
+    text: "Each step shows who does it (Agent, You or Provider) and how we know: a tick is Documented, with its source. Inferred and Unknown mean the docs didn't say outright.",
   },
   {
     target: '[data-tour="share"]',
     title: "Share it",
-    text: "Copy link gives a permanent URL that anyone can open without signing in. Replay this tour any time from “How to read this guide”.",
+    text: "Copy link gives a permanent URL anyone can open. Replay this tour from “How to read this guide”.",
   },
 ];
 
@@ -40,6 +49,8 @@ export function TourReplayButton() {
   );
 }
 
-export function GuideTour() {
-  return <Tour steps={STEPS} seenKey="tourSeen" startEvent={GUIDE_TOUR_EVENT} />;
+const GENERATED_STEPS = [GENERATED_STEP, ...STEPS];
+
+export function GuideTour({ generated = false }: { generated?: boolean }) {
+  return <Tour steps={generated ? GENERATED_STEPS : STEPS} seenKey="tourSeen" startEvent={GUIDE_TOUR_EVENT} />;
 }
